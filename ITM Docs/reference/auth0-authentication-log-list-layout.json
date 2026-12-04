@@ -1,0 +1,165 @@
+{
+  "PageKey": "system-settings.authenticationlog.list",
+  "PageId": "system-settings.authenticationlog.list",
+  "PageTitle": "Authentication Logs",
+  "breadcrumb": ["System Settings", "Authentication Logs"],
+  "module": "core",
+  "entity": "AuthenticationLog",
+  "pageType": "list",
+  "formOpeningType": "full",
+  "Container": {
+    "Tabs": null,
+    "ControlContainer": {
+      "Toolbar": {
+        "Type": "list",
+        "PositionY": "top",
+        "Override": null,
+        "Sticky": true,
+        "Buttons": [
+          {
+            "name": "Refresh",
+            "caption": "Refresh",
+            "type": "Button",
+            "align": "Right",
+            "prefixIcon": "e-refresh",
+            "order": 8,
+            "enable": true,
+            "visible": true
+          },
+          {
+            "name": "Export",
+            "caption": "Export",
+            "type": "DropdownButton",
+            "align": "Right",
+            "prefixIcon": "e-icons e-export",
+            "order": 10,
+            "enable": true,
+            "visible": true,
+            "options": [
+              { "text": "XLSX", "icon": "e-save" },
+              { "text": "CSV", "icon": "e-save" }
+            ]
+          },
+          {
+            "name": "Close",
+            "caption": "Close",
+            "type": "Button",
+            "align": "Right",
+            "prefixIcon": "e-close",
+            "cssClass": "close",
+            "order": 12,
+            "enable": true,
+            "visible": true,
+            "navigateUrl": "/"
+          }
+        ]
+      },
+      "Controls": [
+        {
+          "Type": "dynamic-list",
+          "Name": "authenticationlog-list",
+          "FormOpeningType": "full",
+          "ListEndpoint": "core/authentication-log",
+          "FormUrl": "system-settings/authenticationlog/",
+          "ExportFileName": "AuthenticationLog",
+          "DeleteEndpoint": "core/authentication-log",
+          "Columns": [
+            {
+              "field": "userName",
+              "type": "string",
+              "headerText": "User Name",
+              "cellTemplate": "nameEditTemplate",
+              "visible": true,
+              "allowSorting": true,
+              "align": "Left",
+              "width": 220
+            },
+            {
+              "field": "type",
+              "type": "string",
+              "headerText": "Type",
+              "visible": true,
+              "allowSorting": true,
+              "align": "Center",
+              "width": 120
+            },
+            {
+              "field": "connection",
+              "type": "string",
+              "headerText": "Connection",
+              "visible": true,
+              "allowSorting": true,
+              "align": "Left",
+              "width": 200
+            },
+            {
+              "field": "clientName",
+              "type": "string",
+              "headerText": "Client Name",
+              "visible": true,
+              "allowSorting": true,
+              "align": "Left",
+              "width": 180
+            },
+            {
+              "field": "ip",
+              "type": "string",
+              "headerText": "IP Address",
+              "visible": true,
+              "allowSorting": true,
+              "align": "Center",
+              "width": 150
+            },
+            {
+              "field": "userAgent",
+              "type": "string",
+              "headerText": "User Agent",
+              "visible": true,
+              "allowSorting": false,
+              "align": "Left",
+              "width": 400
+            },
+            {
+              "field": "tenantName",
+              "type": "string",
+              "headerText": "Tenant",
+              "visible": true,
+              "allowSorting": true,
+              "align": "Left",
+              "width": 160
+            },
+            {
+              "field": "environmentName",
+              "type": "string",
+              "headerText": "Environment",
+              "visible": true,
+              "allowSorting": true,
+              "align": "Left",
+              "width": 160
+            },
+            {
+              "field": "date",
+              "type": "datetime",
+              "headerText": "Log Date (UTC)",
+              "visible": true,
+              "allowSorting": true,
+              "align": "Center",
+              "width": 200,
+              "format": "yyyy-MM-dd HH:mm:ss"
+            },
+            {
+              "field": "createdDateTime",
+              "type": "datetime",
+              "headerText": "Created At",
+              "visible": true,
+              "allowSorting": true,
+              "align": "Center",
+              "width": 200,
+              "format": "yyyy-MM-dd HH:mm:ss"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,517 @@
+{
+  "application": {
+    "uid": "f07975e6-d55d-11f0-a70e-0a58a9feac02",
+    "referenceNumber": "C3BA139",
+    "processingStatus": "COMPLETE",
+    "recommendedDecisions": {
+      "decision": "Refer",
+      "reason": [
+        "Rule: Adverse Directorship >= 1 | Value: 8"
+      ]
+    },
+    "finalDecision": {
+      "decision": "Approved"
+    },
+    "formVersion": 1,
+    "fields": [
+      {
+        "name": "company",
+        "isObject": true,
+        "isMultipleObject": false,
+        "objectFields": [
+          [
+            {
+              "name": "uid",
+              "isObject": false,
+              "value": "340a911e-d55e-11f0-a351-0a58a9feac02"
+            },
+            {
+              "name": "abn",
+              "isObject": false,
+              "value": "74126102485"
+            },
+            {
+              "name": "acn",
+              "isObject": false,
+              "value": "126102485"
+            },
+            {
+              "name": "tradeName",
+              "isObject": false,
+              "value": null
+            },
+            {
+              "name": "registeredName",
+              "isObject": false,
+              "value": "ONSITE RENTAL GROUP OPERATIONS PTY LTD"
+            },
+            {
+              "name": "dateCommenced",
+              "isObject": false,
+              "value": "21-06-2007"
+            },
+            {
+              "name": "businessStructure",
+              "isObject": false,
+              "value": "Australian Proprietary Company"
+            },
+            {
+              "name": "gstRegistered",
+              "isObject": false,
+              "value": null
+            }
+          ]
+        ]
+      },
+      {
+        "name": "registeredAddress",
+        "isObject": true,
+        "isMultipleObject": false,
+        "objectFields": [
+          [
+            {
+              "name": "uid",
+              "isObject": false,
+              "value": "34131eb0-d55e-11f0-a075-0a58a9feac02"
+            },
+            {
+              "name": "addressLine1",
+              "isObject": false,
+              "value": "201 MILLER STREET"
+            },
+            {
+              "name": "addressLine2",
+              "isObject": false,
+              "value": "'01' SUITE 1 LEVEL 1"
+            },
+            {
+              "name": "city",
+              "isObject": false,
+              "value": "NORTH SYDNEY"
+            },
+            {
+              "name": "state",
+              "isObject": false,
+              "value": "NSW"
+            },
+            {
+              "name": "postcode",
+              "isObject": false,
+              "value": "2060"
+            },
+            {
+              "name": "country",
+              "isObject": false,
+              "value": null
+            }
+          ]
+        ]
+      },
+      {
+        "name": "deliveryAddress",
+        "isObject": true,
+        "isMultipleObject": false,
+        "objectFields": [
+          [
+            {
+              "name": "uid",
+              "isObject": false,
+              "value": "3417ef58-d55e-11f0-8f41-0a58a9feac02"
+            },
+            {
+              "name": "addressLine1",
+              "isObject": false,
+              "value": "21 Cox Place"
+            },
+            {
+              "name": "addressLine2",
+              "isObject": false,
+              "value": null
+            },
+            {
+              "name": "city",
+              "isObject": false,
+              "value": "Glendenning"
+            },
+            {
+              "name": "state",
+              "isObject": false,
+              "value": "NSW"
+            },
+            {
+              "name": "postcode",
+              "isObject": false,
+              "value": "2761"
+            },
+            {
+              "name": "country",
+              "isObject": false,
+              "value": "Australia"
+            }
+          ]
+        ]
+      },
+      {
+        "name": "differentBillingAddress",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "No"
+      },
+      {
+        "name": "differentDeliveryAddress",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "Yes"
+      },
+      {
+        "name": "trusteeHaveABNorACN",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "TrustCompanyError",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "areYouApplyingAsAJointVentureOrPubliclyListedCompany",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "No"
+      },
+      {
+        "name": "businessDetailsParagraph11",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "pleaseSelectWhichStateYouAreApplyingFor",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": [
+          "National"
+        ]
+      },
+      {
+        "name": "fullName",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "primaryPhone",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "primaryEmail",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "position",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "National Credit Manager"
+      },
+      {
+        "name": "mobile",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "name",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "payablePhone",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "payableEmail",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "accountsPayableContactParagraph4",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "isThePurchasingOfficeDifferentToTheAccountsPayable",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "Yes"
+      },
+      {
+        "name": "purchasingOfficerFullName",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "phonePo",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "mobilePo",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "emailPo",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "mobileoc",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "positionoc",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "NCM - Test"
+      },
+      {
+        "name": "positionpo",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "Legal & Compliance Lead"
+      },
+      {
+        "name": "othercontactsParagraph13",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "individual",
+        "isObject": true,
+        "isMultipleObject": true,
+        "objectFields": [
+          [
+            {
+              "name": "uid",
+              "isObject": false,
+              "value": "cf905146-d55e-11f0-9bbb-0a58a9feac02"
+            },
+            {
+              "name": "name",
+              "isObject": false,
+              "value": "<redacted>"
+            },
+            {
+              "name": "birthDate",
+              "isObject": false,
+              "value": "<redacted>"
+            },
+            {
+              "name": "phoneNumber",
+              "isObject": false,
+              "value": "<redacted>"
+            },
+            {
+              "name": "email",
+              "isObject": false,
+              "value": "<redacted>"
+            },
+            {
+              "name": "address",
+              "isObject": false,
+              "value": "<redacted>"
+            },
+            {
+              "name": "suburb",
+              "isObject": false,
+              "value": "<redacted>"
+            },
+            {
+              "name": "state",
+              "isObject": false,
+              "value": "NSW"
+            },
+            {
+              "name": "postcode",
+              "isObject": false,
+              "value": "<redacted>"
+            },
+            {
+              "name": "country",
+              "isObject": false,
+              "value": "Australia"
+            },
+            {
+              "name": "directorIdentificationNumber",
+              "isObject": false,
+              "value": null
+            }
+          ]
+        ]
+      },
+      {
+        "name": "directorDetailsParagraph2",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "director1Licence",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "director2Licence",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "director3Licence",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "nominatedDirector-sFullName",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "nominatedDirector-sEmail",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "creditLimitRequested",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": 50
+      },
+      {
+        "name": "estimatedMonthlySpend",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": 20
+      },
+      {
+        "name": "creditDetailsParagraph3",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "buildersLicenceNumber",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "FC 44545"
+      },
+      {
+        "name": "natureOfBusiness",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "Hire Industry"
+      },
+      {
+        "name": "businessDescription",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "Dry Hire"
+      },
+      {
+        "name": "statesOfOperation",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "National"
+      },
+      {
+        "name": "website",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "WWW.Onsite.coma.u"
+      },
+      {
+        "name": "pleaseUploadACopyOfYourDriversLicence",
+        "isObject": true,
+        "isMultipleObject": false,
+        "objectFields": [
+          [
+            {
+              "name": "uid",
+              "isObject": false,
+              "value": "eaea97d4-d55f-11f0-b6ad-0a58a9feac02"
+            }
+          ]
+        ]
+      },
+      {
+        "name": "applicantDeclaration",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      },
+      {
+        "name": "declarationName",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "declarationEmail",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "<redacted>"
+      },
+      {
+        "name": "declarationPosition",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": "National Credit Manager"
+      },
+      {
+        "name": "declarationconfirmation",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": [
+          "Yes"
+        ]
+      },
+      {
+        "name": "declarationLinks",
+        "isObject": false,
+        "isMultipleObject": false,
+        "value": null
+      }
+    ],
+    "tags": [
+      {
+        "name": "National"
+      }
+    ],
+    "submittedDate": "2025-12-10 11:34:13",
+    "createdDate": "2025-12-10 11:19:49",
+    "updatedDate": "2025-12-29 12:17:03"
+  },
+  "_cached": 1767573594
+}

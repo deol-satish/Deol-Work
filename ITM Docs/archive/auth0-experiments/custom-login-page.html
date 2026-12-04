@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Sign In | Framework</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: 'Inter', Arial, sans-serif;
+      background: radial-gradient(circle at top right, #0f172a, #0b1120 70%);
+      color: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      padding: 48px 42px;
+      max-width: 320px;
+      width: 100%;
+      text-align: center;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    h2 { color: #0f172a; margin-bottom: 10px; }
+    p { color: #475569; font-size: 0.95rem; margin-bottom: 24px; }
+    button, input {
+      width: 100%; padding: 12px; margin: 8px 0;
+      border-radius: 10px; font-size: 1rem; border: none;
+    }
+    .btn-primary {
+      background: linear-gradient(90deg, #3A99D8, #2563eb);
+      color: white; cursor: pointer;
+    }
+    .btn-outline {
+      background: transparent; border: 2px solid #3A99D8;
+      color: #3A99D8; cursor: pointer;
+    }
+    .btn-google {
+      background: white; border: 1px solid #ddd; color: #444;
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px; cursor: pointer;
+    }
+    .btn-google img { width: 20px; }
+    input { border: 1px solid #ccc; }
+    .hidden { display: none; }
+    .logo {
+      width: 240px; height: 70px; object-fit: contain; margin-bottom: 8px;
+    }
+    .message {
+      font-size: 0.9rem;
+      color: #3A99D8;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Choice screen -->
+  <div id="main-card" class="card">
+    <img src="https://itmagnet.blob.core.windows.net/fw8-login/logo2Large.png" class="logo" alt="Logo">
+    <h2>Welcome Back</h2>
+    <p>Choose how you’d like to sign in</p>
+    <button class="btn-primary" onclick="switchTo('password')">🔐 Username & Password</button>
+    <button class="btn-outline" onclick="switchTo('passwordless')">✉️ Passwordless Email</button>
+    <button class="btn-google" onclick="loginWithGoogle()">
+      <img src="https://developers.google.com/identity/images/g-logo.png" alt="Google">
+      Continue with Google
+    </button>
+  </div>
+
+  <!-- Username/Password Form -->
+  <div id="form-password" class="card hidden">
+    <img src="https://itmagnet.blob.core.windows.net/fw8-login/logo2Large.png" class="logo">
+    <h2>Sign in with Username & Password</h2>
+    <input type="text" id="username" placeholder="Email" />
+    <input type="password" id="password" placeholder="Password" />
+    <button class="btn-primary" onclick="login()">Sign In</button>
+    <button class="btn-outline" onclick="switchTo('main')">← Back</button>
+  </div>
+
+  <!-- Passwordless Step 1: Request Code -->
+  <div id="form-passwordless" class="card hidden">
+    <img src="https://itmagnet.blob.core.windows.net/fw8-login/logo2Large.png" class="logo">
+    <h2>Passwordless Login</h2>
+    <input type="email" id="email" placeholder="Enter your email" />
+    <button class="btn-primary" onclick="sendCode()">Send Code</button>
+    <div id="emailMsg" class="message hidden">Sending code...</div>
+    <button class="btn-outline" onclick="switchTo('main')">← Back</button>
+  </div>
+
+  <!-- Passwordless Step 2: Verify Code -->
+  <div id="form-verify" class="card hidden">
+    <img src="https://itmagnet.blob.core.windows.net/fw8-login/logo2Large.png" class="logo">
+    <h2>Enter Verification Code</h2>
+    <input type="text" id="code" placeholder="Enter the 6-digit code" />
+    <button class="btn-primary" onclick="verifyCode()">Verify</button>
+    <button class="btn-outline" onclick="switchTo('passwordless')">← Back</button>
+  </div>
+
+  <script>
+    // ---- Replace these with your Auth0 settings ----
+    const AUTH0_DOMAIN = 'framework.au.auth0.com';
+    const CLIENT_ID = 'eeVO9IASrV9uI2cNFxp9td5xfj4kpp3N';
+    const REDIRECT_URI = 'http://localhost:8088/';
+    const AUDIENCE = ''; // optional
+
+    // State
+    let passwordlessEmail = '';
+
+    function switchTo(view) {
+      document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+      if (view === 'main') document.getElementById('main-card').classList.remove('hidden');
+      if (view === 'password') document.getElementById('form-password').classList.remove('hidden');
+      if (view === 'passwordless') document.getElementById('form-passwordless').classList.remove('hidden');
+      if (view === 'verify') document.getElementById('form-verify').classList.remove('hidden');
+    }
+
+    // ---- Username + Password Login ----
+    async function login() {
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const body = {
+        grant_type: 'password',
+        username,
+        password,
+        client_id: CLIENT_ID,
+        connection: 'Username-Password-Authentication',
+        audience: AUDIENCE,
+        scope: 'openid profile email'
+      };
+
+
+      const res = await fetch(`https://${AUTH0_DOMAIN}/oauth/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (data.access_token) {
+        window.location.href = `${REDIRECT_URI}?access_token=${data.access_token}`;
+      } else {
+        alert('Login failed: ' + (data.error_description || data.error));
+      }
+    }
+
+    // ---- Step 1: Send Email Code ----
+    async function sendCode() {
+      const email = document.getElementById('email').value.trim();
+      if (!email) return alert('Please enter your email.');
+
+      passwordlessEmail = email;
+      document.getElementById('emailMsg').classList.remove('hidden');
+      document.getElementById('emailMsg').textContent = 'Sending code...';
+
+      const res = await fetch(`https://${AUTH0_DOMAIN}/passwordless/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_id: CLIENT_ID,
+          connection: 'email',
+          email,
+          send: 'code'
+        })
+      });
+
+      const data = await res.json();
+      if (data._id) {
+        document.getElementById('emailMsg').textContent = 'Code sent! Check your inbox.';
+        setTimeout(() => switchTo('verify'), 1000);
+      } else {
+        document.getElementById('emailMsg').textContent = 'Error sending code.';
+        console.error(data);
+      }
+    }
+
+    // ---- Step 2: Verify Code ----
+    async function verifyCode() {
+      const code = document.getElementById('code').value.trim();
+      if (!code || !passwordlessEmail) return alert('Missing email or code.');
+
+      const res = await fetch(`https://${AUTH0_DOMAIN}/oauth/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          grant_type: 'http://auth0.com/oauth/grant-type/passwordless/otp',
+          client_id: CLIENT_ID,
+          username: passwordlessEmail,
+          otp: code,
+          realm: 'email',
+          scope: 'openid profile email'
+        })
+      });
+
+      const data = await res.json();
+      if (data.access_token) {
+        window.location.href = `${REDIRECT_URI}?access_token=${data.access_token}`;
+      } else {
+        alert('Verification failed: ' + (data.error_description || data.error));
+      }
+    }
+
+    // ---- Google OAuth2 ----
+    function loginWithGoogle() {
+      const url = `https://${AUTH0_DOMAIN}/authorize?` +
+        `response_type=code&client_id=${CLIENT_ID}` +
+        `&redirect_uri=${encodeURIComponent(REDIRECT_URI)}` +
+        `&scope=openid%20profile%20email&connection=google-oauth2`;
+      window.location.href = url;
+    }
+  </script>
+</body>
+</html>

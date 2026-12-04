@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OnSite Application Visual Guidelines</title>
+<style>
+  /* ============================================================
+     ONSITE APPLICATION DESIGN SYSTEM
+     Single-source-of-truth stylesheet. All tokens declared here.
+     ============================================================ */
+  :root {
+    /* Primary Colors */
+    --color-primary-blue: #002D62;
+    --color-orange: #F05A22;
+    --color-grey: #414141;
+
+    /* Secondary Colors */
+    --color-light-orange: #EAA300;
+    --color-green: #12AE00;
+    --color-light-blue: #9CC8EB;
+    --color-red: #D32F2F;
+
+    /* Neutrals */
+    --color-white: #FFFFFF;
+    --color-bg-page: #FFFFFF;
+    --color-bg-panel: #F7F9FC;
+    --color-bg-row-alt: #F5F7FA;
+    --color-border: #E1E5EB;
+    --color-text: #414141;
+    --color-text-muted: #6B7280;
+
+    /* Typography */
+    --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-size-heading: 24px;
+    --font-size-body: 14px;
+    --font-weight-regular: 400;
+    --font-weight-bold: 700;
+
+    /* Sizing */
+    --title-bar-height: 41px;
+    --table-row-height: 34px;
+    --table-padding: 7px;
+    --button-width: 100px;
+    --button-height: 32px;
+    --button-padding: 6px 12px;
+    --title-bar-padding: 2px 20px 0px 0px;
+
+    /* Radii */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-pill: 999px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: var(--font-family);
+    font-size: var(--font-size-body);
+    color: var(--color-text);
+    background: var(--color-bg-page);
+    margin: 0;
+    padding: 32px;
+    line-height: 1.5;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-family);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+    margin: 0 0 12px 0;
+  }
+  h1 { font-size: var(--font-size-heading); }
+  h2 { font-size: var(--font-size-heading); margin-top: 32px; }
+  h3 { font-size: 18px; margin-top: 24px; }
+  h4 { font-size: var(--font-size-body); }
+
+  p { margin: 0 0 12px 0; }
+
+  /* Layout helpers */
+  .container { max-width: 1400px; margin: 0 auto; }
+  .section {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    margin-bottom: 24px;
+    background: var(--color-white);
+  }
+  .panel {
+    background: var(--color-bg-panel);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin: 12px 0;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  /* ============================================================
+     LOGO
+     ============================================================ */
+  .logo-box {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-primary-blue);
+    color: var(--color-white);
+    width: 110px;
+    height: 60px;
+    border-radius: var(--radius-sm);
+  }
+  .logo-box .logo-text { font-weight: var(--font-weight-bold); font-size: 16px; line-height: 1; }
+  .logo-box .logo-sub { font-weight: var(--font-weight-bold); font-size: 10px; margin-top: 4px; }
+
+  /* ============================================================
+     COLOR SWATCHES
+     ============================================================ */
+  .swatch-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .swatch {
+    width: 48px; height: 48px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+  }
+  .swatch-card {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 6px; font-size: 12px;
+  }
+  .swatch-card code { font-size: 11px; color: var(--color-text-muted); }
+
+  /* ============================================================
+     BUTTONS — 100px × 32px, padding 6px 12px
+     ============================================================ */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: var(--button-width);
+    height: var(--button-height);
+    padding: var(--button-padding);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-family);
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-white);
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn-approve  { background: var(--color-green); }
+  .btn-submit   { background: var(--color-primary-blue); }
+  .btn-reject   { background: var(--color-red); }
+  .btn-cancel   { background: var(--color-grey); }
+  .btn-ok       { background: var(--color-primary-blue); }
+  .btn-request  { background: var(--color-light-orange); }
+  .btn-search   { background: var(--color-primary-blue); }
+  .btn-icon {
+    width: 32px; padding: 0;
+    background: transparent; color: var(--color-grey);
+  }
+  .button-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+  /* ============================================================
+     FORM ELEMENTS
+     ============================================================ */
+  .form-field { display: flex; flex-direction: column; gap: 6px; }
+  .form-field label { font-size: var(--font-size-body); color: var(--color-text); }
+  .input, .select {
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-family);
+    font-size: var(--font-size-body);
+    background: var(--color-white);
+    color: var(--color-text);
+    width: 100%;
+  }
+  .input:focus, .select:focus {
+    outline: none;
+    border-color: var(--color-primary-blue);
+    box-shadow: 0 0 0 2px rgba(0, 45, 98, 0.15);
+  }
+  .input-search {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2'><circle cx='11' cy='11' r='7'/><path d='m21 21-4.3-4.3'/></svg>");
+    background-repeat: no-repeat;
+    background-position: 10px center;
+    background-size: 16px 16px;
+    padding-left: 34px;
+  }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; }
+  .checkbox-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--color-primary-blue); }
+
+  /* ============================================================
+     TABLES — header bg primary blue, row height 34px, padding 7px
+     ============================================================ */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-body);
+    background: var(--color-white);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .data-table thead th {
+    background: var(--color-primary-blue);
+    color: var(--color-white);
+    font-weight: var(--font-weight-bold);
+    text-align: left;
+    padding: var(--table-padding);
+    height: var(--table-row-height);
+  }
+  .data-table tbody td {
+    padding: var(--table-padding);
+    height: var(--table-row-height);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .data-table tbody tr:nth-child(even) { background: var(--color-bg-row-alt); }
+
+  /* ============================================================
+     STATUS BADGES — pill shape, bold white text
+     ============================================================ */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 14px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-white);
+    min-width: 70px;
+  }
+  .badge-approved { background: var(--color-green); }
+  .badge-rejected { background: var(--color-red); }
+  .badge-pending  { background: var(--color-light-orange); }
+  .badge-inactive { background: var(--color-grey); }
+  .badge-active   { background: var(--color-green); }
+
+  /* ============================================================
+     TITLE BAR — 41px height, primary blue
+     ============================================================ */
+  .title-bar {
+    height: var(--title-bar-height);
+    padding: var(--title-bar-padding);
+    background: var(--color-primary-blue);
+    color: var(--color-white);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .title-bar-left { display: flex; align-items: center; gap: 16px; padding-left: 16px; }
+  .title-bar-title { font-size: 16px; font-weight: var(--font-weight-regular); }
+  .title-bar-actions { display: flex; align-items: center; gap: 20px; }
+  .title-bar-actions a {
+    color: var(--color-white);
+    text-decoration: none;
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-body);
+  }
+
+  /* ============================================================
+     LIST VIEW LAYOUT
+     ============================================================ */
+  .layout-listview {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--color-white);
+  }
+  .layout-listview .topbar {
+    background: var(--color-primary-blue);
+    color: var(--color-white);
+    height: var(--title-bar-height);
+    display: flex;
+    align-items: center;
+    padding-right: 20px;
+  }
+  .layout-listview .topbar .logo-box { border-radius: 0; height: 100%; width: 110px; }
+  .layout-listview .topbar .section-title { margin-left: 16px; font-size: 16px; }
+  .layout-listview .topbar .spacer { flex: 1; }
+  .layout-listview .topbar .search {
+    width: 280px; height: 28px;
+    border-radius: var(--radius-pill);
+    border: none;
+    padding: 0 36px 0 14px;
+    background: var(--color-white) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2'><circle cx='11' cy='11' r='7'/><path d='m21 21-4.3-4.3'/></svg>") no-repeat right 10px center;
+    background-size: 14px 14px;
+    margin-right: 20px;
+  }
+  .layout-listview .topbar .action { margin-left: 20px; font-weight: var(--font-weight-bold); cursor: pointer; }
+  .layout-listview .body { display: flex; min-height: 320px; }
+  .layout-listview .sidebar {
+    width: 160px;
+    background: var(--color-primary-blue);
+    color: var(--color-white);
+  }
+  .layout-listview .sidebar a {
+    display: block;
+    padding: 14px 18px;
+    color: var(--color-white);
+    text-decoration: none;
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-body);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .layout-listview .content { flex: 1; padding: 16px; }
+  .layout-listview .meta { font-size: 13px; color: var(--color-text-muted); margin-bottom: 8px; }
+  .layout-listview .grouphint { font-style: italic; font-size: 12px; color: var(--color-text-muted); margin-bottom: 12px; }
+
+  /* ============================================================
+     DETAIL VIEW LAYOUT
+     ============================================================ */
+  .layout-detailview {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--color-white);
+  }
+  .layout-detailview .topbar {
+    background: var(--color-primary-blue);
+    color: var(--color-white);
+    height: var(--title-bar-height);
+    display: flex;
+    align-items: center;
+    padding-right: 24px;
+  }
+  .layout-detailview .topbar .logo-box { border-radius: 0; height: 100%; width: 110px; }
+  .layout-detailview .topbar .section-title { margin-left: 16px; flex: 1; font-size: 16px; }
+  .layout-detailview .topbar a {
+    color: var(--color-white);
+    text-decoration: none;
+    font-weight: var(--font-weight-bold);
+    margin-left: 28px;
+    font-size: var(--font-size-body);
+  }
+  .layout-detailview .form {
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px 24px;
+  }
+  .layout-detailview .related-header {
+    background: var(--color-primary-blue);
+    color: var(--color-white);
+    padding: 10px 16px;
+    font-weight: var(--font-weight-bold);
+  }
+
+  /* ============================================================
+     SLIDE-OUT PANEL LAYOUT
+     ============================================================ */
+  .layout-slideout {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    display: flex;
+    min-height: 360px;
+    background: var(--color-white);
+  }
+  .layout-slideout .main-area {
+    flex: 1;
+    background: var(--color-bg-panel);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-muted);
+  }
+  .layout-slideout .panel-area {
+    width: 380px;
+    border-left: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+  }
+  .layout-slideout .panel-header {
+    background: var(--color-primary-blue);
+    color: var(--color-white);
+    height: var(--title-bar-height);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font-weight: var(--font-weight-bold);
+    justify-content: space-between;
+  }
+  .layout-slideout .panel-subhead {
+    background: var(--color-bg-panel);
+    padding: 10px 16px;
+    font-weight: var(--font-weight-bold);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .layout-slideout .panel-body { padding: 16px; flex: 1; }
+  .layout-slideout .field-row {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .layout-slideout .panel-actions {
+    padding: 12px 16px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* ============================================================
+     AGENT-FACING REFERENCE NOTES (visible)
+     Use bold tokens so agents can locate rules quickly.
+     ============================================================ */
+  .rules {
+    background: #FFF8E5;
+    border-left: 4px solid var(--color-light-orange);
+    padding: 12px 16px;
+    margin: 12px 0;
+    font-size: 13px;
+  }
+  .rules strong { color: var(--color-primary-blue); }
+  .rules ul { margin: 6px 0 0 18px; padding: 0; }
+  .rules li { margin-bottom: 4px; }
+
+  code.token {
+    background: #EFF3F7;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 12px;
+    color: var(--color-primary-blue);
+  }
+
+  .spec-list { margin: 0 0 12px 18px; padding: 0; }
+  .spec-list li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ===========================================================
+       HEADER
+       =========================================================== -->
+  <h1>OnSite Application Visual Guidelines</h1>
+  <p>This document provides comprehensive visual guidelines for the OnSite application, ensuring consistency across all interfaces. It covers logo usage, color palette, typography, UI components, and page layouts. <strong>An AI agent building or modifying screens for this application must follow every rule below.</strong></p>
+
+  <div class="rules">
+    <strong>Agent contract — read first:</strong>
+    <ul>
+      <li>Always reference CSS variables (e.g. <code class="token">var(--color-primary-blue)</code>) — do not hard-code hex values in component code.</li>
+      <li>Title bars are always <code class="token">41px</code> tall, background <code class="token">#002D62</code>, white text.</li>
+      <li>Action buttons are always <code class="token">100 × 32 px</code> with <code class="token">6px 12px</code> padding and bold white labels.</li>
+      <li>Table headers use primary blue with bold white labels; rows are <code class="token">34px</code> tall with <code class="token">7px</code> padding.</li>
+      <li>Status badges are pill-shaped, bold, white text, fixed colour per status (see Status Indicators).</li>
+      <li>Fonts: Inter only. Headings <code class="token">24px bold</code>, body <code class="token">14px regular</code>, emphasised body <code class="token">14px bold</code>.</li>
+    </ul>
+  </div>
+
+  <!-- ===========================================================
+       LOGO
+       =========================================================== -->
+  <div class="section">
+    <h2>Logo</h2>
+    <div style="display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
+      <div class="logo-box">
+        <span class="logo-text">Logo</span>
+        <span class="logo-sub">Company Name</span>
+      </div>
+      <p style="max-width:560px; margin:0;">The OnSite logo is always displayed in <strong>white</strong> when placed on the primary blue background. The logo block stacks the wordmark above the company name, both bold.</p>
+    </div>
+  </div>
+
+  <!-- ===========================================================
+       COLORS + TYPOGRAPHY
+       =========================================================== -->
+  <div class="grid-2">
+    <div class="section">
+      <h2 style="margin-top:0">Primary Colors</h2>
+      <div class="swatch-row">
+        <div class="swatch-card"><div class="swatch" style="background:var(--color-primary-blue)"></div><strong>Primary Blue</strong><code>#002D62</code></div>
+        <div class="swatch-card"><div class="swatch" style="background:var(--color-orange)"></div><strong>Orange</strong><code>#F05A22</code></div>
+        <div class="swatch-card"><div class="swatch" style="background:var(--color-grey)"></div><strong>Grey</strong><code>#414141</code></div>
+      </div>
+      <h3>Secondary Colors</h3>
+      <div class="swatch-row">
+        <div class="swatch-card"><div class="swatch" style="background:var(--color-light-orange)"></div><strong>Light Orange</strong><code>#EAA300</code></div>
+        <div class="swatch-card"><div class="swatch" style="background:var(--color-green)"></div><strong>Green</strong><code>#12AE00</code></div>
+        <div class="swatch-card"><div class="swatch" style="background:var(--color-light-blue)"></div><strong>Light Blue</strong><code>#9CC8EB</code></div>
+      </div>
+      <div class="rules">
+        <strong>Color usage:</strong>
+        <ul>
+          <li><strong>Primary Blue</strong> — main navigation, headers, primary buttons, table headers.</li>
+          <li><strong>Orange</strong> — accent elements, secondary buttons, highlight indicators.</li>
+          <li><strong>Grey</strong> — body text, neutral UI, borders & dividers, Cancel buttons.</li>
+          <li><strong>Light Orange</strong> — hover states, notifications, Pending status.</li>
+          <li><strong>Green</strong> — Success / Approved indicators.</li>
+          <li><strong>Light Blue</strong> — informational states, selection indicators.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2 style="margin-top:0">Typography</h2>
+      <p><strong>Font family:</strong> Inter (fallbacks: system UI sans-serif).</p>
+      <h3>Headings</h3>
+      <p style="font-size:24px; font-weight:700; margin:4px 0;">Heading (24px Bold)</p>
+      <ul class="spec-list">
+        <li><strong>Heading 1</strong> — main page titles, modal headers</li>
+        <li><strong>Heading 2</strong> — section titles, panel headers</li>
+        <li><strong>Heading 3</strong> — subsection titles, form section headers</li>
+        <li><strong>Heading 4</strong> — minor section titles, emphasised content</li>
+      </ul>
+      <h3>Body</h3>
+      <p style="font-size:14px;">Body Text (14px Regular) — used for general content, descriptions and form labels.</p>
+      <p style="font-size:14px; font-weight:700;">Subheading Text (14px Bold) — used for column headers, action button labels and emphasised inline text.</p>
+    </div>
+  </div>
+
+  <!-- ===========================================================
+       BUTTONS
+       =========================================================== -->
+  <div class="section">
+    <h2>Buttons</h2>
+    <h3>Action Buttons</h3>
+    <ul class="spec-list">
+      <li>Size: <code class="token">100px × 32px</code></li>
+      <li>Padding: <code class="token">6px 12px</code></li>
+      <li>Label: Inter 14px <strong>bold</strong>, white</li>
+      <li>Corner radius: <code class="token">4px</code></li>
+    </ul>
+    <div class="panel">
+      <div class="button-row">
+        <button class="btn btn-approve">Approve</button>
+        <button class="btn btn-submit">Submit</button>
+        <button class="btn btn-reject">Reject</button>
+        <button class="btn btn-cancel">Cancel</button>
+        <button class="btn btn-ok">Ok</button>
+        <button class="btn btn-request">Request Info</button>
+      </div>
+    </div>
+
+    <h3>Icon Buttons</h3>
+    <div class="panel">
+      <div class="button-row">
+        <button class="btn btn-icon" aria-label="Search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+        <button class="btn btn-search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          Search
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===========================================================
+       FORM ELEMENTS
+       =========================================================== -->
+  <div class="section">
+    <h2>Form Elements</h2>
+    <h3>Text Inputs</h3>
+    <div class="panel">
+      <div class="grid-2">
+        <div class="form-field">
+          <label>Standard Input</label>
+          <input class="input" type="text" placeholder="Enter value...">
+        </div>
+        <div class="form-field">
+          <label>Search Input</label>
+          <input class="input input-search" type="search" placeholder="Search...">
+        </div>
+      </div>
+    </div>
+
+    <h3>Checkboxes</h3>
+    <div class="panel">
+      <label class="checkbox-row"><input type="checkbox"> Option Label</label>
+    </div>
+  </div>
+
+  <!-- ===========================================================
+       TABLES
+       =========================================================== -->
+  <div class="section">
+    <h2>Tables</h2>
+    <h3>Data Table</h3>
+    <ul class="spec-list">
+      <li>Column row height: <code class="token">34px</code></li>
+      <li>Cell padding: <code class="token">7px</code></li>
+      <li>Header: primary blue background, bold white labels</li>
+      <li>Alternating row backgrounds for readability</li>
+    </ul>
+    <table class="data-table">
+      <thead>
+        <tr><th>ID</th><th>Date &amp; Time</th><th>Type</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>001</td><td>01/05/2023 09:30 AM</td><td>Request Type 1</td><td><span class="badge badge-approved">Approved</span></td></tr>
+        <tr><td>002</td><td>02/05/2023 10:15 AM</td><td>Request Type 2</td><td><span class="badge badge-rejected">Rejected</span></td></tr>
+        <tr><td>003</td><td>03/05/2023 11:45 AM</td><td>Request Type 1</td><td><span class="badge badge-pending">Pending</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ===========================================================
+       TITLE BAR
+       =========================================================== -->
+  <div class="section">
+    <h2>Title Bar</h2>
+    <ul class="spec-list">
+      <li>Height: <code class="token">41px</code></li>
+      <li>Padding: <code class="token">2px 20px 0px 0px</code></li>
+      <li>Background: primary blue <code class="token">#002D62</code></li>
+      <li>Text and icons: white, bold for actions</li>
+    </ul>
+    <div class="title-bar">
+      <div class="title-bar-left"><span class="title-bar-title">Application Title</span></div>
+      <div class="title-bar-actions">
+        <a href="#">Menu</a>
+        <a href="#">Help</a>
+      </div>
+    </div>
+    <p style="margin-top:8px; color:var(--color-text-muted);">Content area below the title bar.</p>
+  </div>
+
+  <!-- ===========================================================
+       STATUS INDICATORS
+       =========================================================== -->
+  <div class="section">
+    <h2>Status Indicators</h2>
+    <h3>Status Badges</h3>
+    <ul class="spec-list">
+      <li>Pill shape, bold white text</li>
+      <li><strong>Approved</strong> — green <code class="token">#12AE00</code></li>
+      <li><strong>Rejected</strong> — red <code class="token">#D32F2F</code></li>
+      <li><strong>Pending</strong> — light orange <code class="token">#EAA300</code></li>
+      <li><strong>Inactive</strong> — grey <code class="token">#414141</code></li>
+    </ul>
+    <div class="panel">
+      <div class="button-row">
+        <span class="badge badge-approved">Approved</span>
+        <span class="badge badge-rejected">Rejected</span>
+        <span class="badge badge-pending">Pending</span>
+        <span class="badge badge-inactive">Inactive</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===========================================================
+       LAYOUT — LIST VIEW
+       =========================================================== -->
+  <div class="section">
+    <h2>List View Layout</h2>
+    <div class="layout-listview">
+      <div class="topbar">
+        <div class="logo-box" style="height:41px; width:110px; border-radius:0;">
+          <span class="logo-text">Logo</span>
+          <span class="logo-sub">Company Name</span>
+        </div>
+        <span class="section-title">Action Center</span>
+        <span class="spacer"></span>
+        <input class="search" type="search" placeholder="Search page...">
+        <span class="action">Reset All</span>
+        <span class="action">Refresh</span>
+        <span class="action">Close</span>
+      </div>
+      <div class="body">
+        <nav class="sidebar">
+          <a href="#">Menu Item 1</a>
+          <a href="#">Menu Item 2</a>
+          <a href="#">Menu Item 3</a>
+          <a href="#">Menu Item 4</a>
+        </nav>
+        <div class="content">
+          <div class="meta">Total Count: 123</div>
+          <div class="grouphint">Drag a column header here to group by that column</div>
+          <table class="data-table">
+            <thead>
+              <tr><th>ID</th><th>Date &amp; Time</th><th>Type</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>001</td><td>01/05/2023 09:30 AM</td><td>Request Type 1</td><td><span class="badge badge-approved">Approved</span></td></tr>
+              <tr><td>002</td><td>02/05/2023 10:15 AM</td><td>Request Type 2</td><td><span class="badge badge-rejected">Rejected</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="rules">
+      <strong>List View structure:</strong>
+      <ul>
+        <li>Top bar (41px, primary blue): logo block · page title · search · global actions (Reset All, Refresh, Close).</li>
+        <li>Left sidebar: primary blue, white bold links, vertical menu.</li>
+        <li>Content area: count + group hint above the data table.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===========================================================
+       LAYOUT — DETAIL VIEW
+       =========================================================== -->
+  <div class="section">
+    <h2>Detail View Layout</h2>
+    <div class="layout-detailview">
+      <div class="topbar">
+        <div class="logo-box" style="height:41px; width:110px; border-radius:0;">
+          <span class="logo-text">Logo</span>
+          <span class="logo-sub">Company Name</span>
+        </div>
+        <span class="section-title">Item Details</span>
+        <a href="#">Save</a>
+        <a href="#">Save &amp; New</a>
+        <a href="#">Save &amp; Close</a>
+        <a href="#">Close</a>
+      </div>
+      <div class="form">
+        <div class="form-field"><label>ID</label><input class="input" value="12345"></div>
+        <div class="form-field"><label>Name</label><input class="input" placeholder="Enter name..."></div>
+        <div class="form-field"><label>Type</label><input class="input" placeholder="Select type..."></div>
+        <div class="form-field"><label>Start Date</label><input class="input" type="date"></div>
+        <div class="form-field"><label>End Date</label><input class="input" type="date"></div>
+        <div class="form-field"><label>Status</label><input class="input" value="Active"></div>
+      </div>
+      <div class="related-header">Related Items</div>
+      <table class="data-table">
+        <thead>
+          <tr><th>ID</th><th>Description</th><th>Category</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>001</td><td>Item Description 1</td><td>Category A</td><td><span class="badge badge-active">Active</span></td></tr>
+          <tr><td>002</td><td>Item Description 2</td><td>Category B</td><td><span class="badge badge-inactive">Inactive</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="rules">
+      <strong>Detail View structure:</strong>
+      <ul>
+        <li>Title bar with logo, page title, and right-aligned save/close actions.</li>
+        <li>Form grid (3 columns) for primary fields.</li>
+        <li>Related Items section: primary blue subheader + data table below.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===========================================================
+       LAYOUT — SLIDE-OUT PANEL
+       =========================================================== -->
+  <div class="section">
+    <h2>Slide-out Panel Layout</h2>
+    <div class="layout-slideout">
+      <div class="main-area">(Main content area)</div>
+      <aside class="panel-area">
+        <div class="panel-header"><span>NEW ITEM</span><span style="cursor:pointer">✕</span></div>
+        <div class="panel-subhead">Item Details</div>
+        <div class="panel-body">
+          <div class="field-row"><label>Field 1</label><input class="input" placeholder="Enter value..."></div>
+          <div class="field-row"><label>Field 2</label><input class="input" placeholder="Enter value..."></div>
+          <div class="field-row"><label>Field 3</label><input class="input input-search" placeholder="Select value..."></div>
+          <div class="field-row"><label>Field 4</label><input class="input" placeholder="Enter value..."></div>
+        </div>
+        <div class="panel-actions">
+          <button class="btn btn-reject">Reject</button>
+          <button class="btn btn-approve">Approve</button>
+        </div>
+      </aside>
+    </div>
+    <div class="rules">
+      <strong>Slide-out Panel structure:</strong>
+      <ul>
+        <li>Right-anchored panel, ~380px wide, with primary blue header.</li>
+        <li>Header shows the action title (e.g. "NEW ITEM") and a close icon.</li>
+        <li>Body uses a 2-column label/field row layout.</li>
+        <li>Footer actions are right-aligned (Reject left of Approve).</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===========================================================
+       SUMMARY CHECKLIST FOR AGENTS
+       =========================================================== -->
+  <div class="section" style="background:#F7FAFD; border-color:var(--color-light-blue);">
+    <h2 style="margin-top:0;">Agent Compliance Checklist</h2>
+    <ol style="margin:0 0 0 18px; padding:0;">
+      <li>Use only Inter font; 24px bold for headings, 14px regular for body, 14px bold for emphasis.</li>
+      <li>Use the declared CSS variables — never re-introduce raw hex colours.</li>
+      <li>Title bars: 41px, primary blue, white text, white bold action labels.</li>
+      <li>Buttons: 100×32 with 6px 12px padding; correct colour per action (Approve = green, Submit/Ok = blue, Reject = red, Cancel = grey, Request Info = light orange).</li>
+      <li>Tables: blue header, white bold labels, 34px row height, 7px cell padding, alternating row backgrounds.</li>
+      <li>Status badges: pill shape, bold white text, fixed colour per status.</li>
+      <li>Forms: labels above fields, 14px regular, 36px input height, light grey border, blue focus ring.</li>
+      <li>Layouts must follow the List, Detail, or Slide-out structures above unless an exception is explicitly requested.</li>
+    </ol>
+  </div>
+
+</div>
+</body>
+</html>

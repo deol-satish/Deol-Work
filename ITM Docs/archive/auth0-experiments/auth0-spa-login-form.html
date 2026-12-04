@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth0 Authentication</title>
+    <script src="https://cdn.auth0.com/js/auth0-spa-js/2.0.0/auth0-spa-js.production.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        h2 {
+            color: #4CAF50;
+        }
+
+        #login-form,
+        #logout-button {
+            display: none;
+        }
+
+        .logged-in {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Welcome to My App</h1>
+
+    <!-- Login Form -->
+    <div id="login-form">
+        <h2>Login</h2>
+        <form id="loginForm">
+            <label for="username">Username/Email:</label>
+            <input type="text" id="username" required><br><br>
+
+            <label for="password">Password:</label>
+            <input type="password" id="password" required><br><br>
+
+            <button type="submit">Login</button>
+        </form>
+    </div>
+
+    <!-- Logout Button -->
+    <div id="logout-button">
+        <button id="logoutBtn">Logout</button>
+    </div>
+
+    <!-- User Info Section (After Login) -->
+    <div id="user-info" class="logged-in">
+        <h2>Welcome, <span id="user-name"></span>!</h2>
+        <p>Email: <span id="user-email"></span></p>
+    </div>
+
+    <script>
+        // Auth0 Client Configuration
+        const auth0Config = {
+            domain: 'framework.au.auth0.com', // Replace with your Auth0 domain
+            clientId: 'eeVO9IASrV9uI2cNFxp9td5xfj4kpp3N',      // Replace with your client ID
+            redirectUri: "http://localhost:8088/",
+        };
+
+        let auth0Client;
+
+        // Initialize Auth0 Client
+        async function initializeAuth0() {
+            auth0Client = await createAuth0Client({
+                domain: auth0Config.domain,
+                clientId: auth0Config.clientId,
+                redirectUri: auth0Config.redirectUri,
+            });
+        }
+
+        // Check if the user is authenticated
+        async function checkAuthentication() {
+            const isAuthenticated = await auth0Client.isAuthenticated();
+
+            if (isAuthenticated) {
+                showLoggedInState();
+            } else {
+                showLoginForm();
+            }
+        }
+
+        // Show login form if not authenticated
+        function showLoginForm() {
+            document.getElementById('login-form').style.display = 'block';
+            document.getElementById('logout-button').style.display = 'none';
+            document.getElementById('user-info').style.display = 'none';
+        }
+
+        // Show logged-in state
+        async function showLoggedInState() {
+            document.getElementById('login-form').style.display = 'none';
+            document.getElementById('logout-button').style.display = 'block';
+            document.getElementById('user-info').style.display = 'block';
+
+            const user = await auth0Client.getUser();
+            document.getElementById('user-name').innerText = user.name;
+            document.getElementById('user-email').innerText = user.email;
+        }
+
+        // Login with Username and Password (Custom Login)
+        async function loginWithCredentials(username, password) {
+            try {
+                await auth0Client.loginWithCredentials({
+                    username,
+                    password,
+                });
+                showLoggedInState();
+            } catch (error) {
+                console.error('Authentication failed:', error);
+                alert('Login failed. Please check your credentials.');
+            }
+        }
+
+        // Handle form submission for login
+        document.getElementById('loginForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            await loginWithCredentials(username, password);
+        });
+
+        // Handle logout
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await auth0Client.logout({
+                returnTo: window.location.origin, // Redirect after logout
+            });
+            showLoginForm();
+        });
+
+        // Handle the callback after Universal Login redirect
+        async function handleRedirectCallback() {
+            if (window.location.search.includes('code=') && window.location.search.includes('state=')) {
+                await auth0Client.handleRedirectCallback();
+                showLoggedInState();
+            }
+        }
+
+        // Initialize and check authentication status
+        async function initializeApp() {
+            await initializeAuth0();
+            await handleRedirectCallback();
+            await checkAuthentication();
+        }
+
+        // Initialize the app
+        initializeApp();
+    </script>
+</body>
+
+</html>
