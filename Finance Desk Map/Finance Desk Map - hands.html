@@ -1,0 +1,2674 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance Desk Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: the 3D model fills the left and plays each API call hop by hop (request, sign-in check, reads, writes, calls to other systems, reply). Controllers are towers with one tile per endpoint; the database is its tables. The panel on the right lists the same hops. */
+:root {
+  --bg: #e9eeec;
+  --panel: #ffffff;
+  --ink: #16212a;
+  --muted: #56656c;
+  --line: #d0dad7;
+  --accent: #0f6c70;
+  --accent-soft: #dceeed;
+  --tag: #d99a00;
+  --tag-ink: #7a5300;
+  --tag-soft: #fbefcf;
+  --write: #c2500f;
+  --write-soft: #fbe6d8;
+  --layer-screens: #2b7a87;
+  --layer-services: #4c8a49;
+  --layer-data: #687884;
+  --ext: #84589a;
+  --ext-soft: #f1e8f5;
+  --post-soft: #e2efdf;
+  --post-ink: #2e6a2b;
+  --warn-soft: #fbe9e1;
+  --warn-ink: #8f3b14;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1416; --panel: #151d20; --ink: #e3ebeb; --muted: #97a7ab; --line: #28353a;
+    --accent: #5cbfc3; --accent-soft: #15353a;
+    --tag: #f2c230; --tag-ink: #f6d36a; --tag-soft: #3a2f10;
+    --write: #ff9a5c; --write-soft: #3b2112;
+    --layer-screens: #58b0bd; --layer-services: #7dbd73; --layer-data: #98a8b3; --ext: #b88dcc; --ext-soft: #2c2133;
+    --post-soft: #1b3120; --post-ink: #9fd394;
+    --warn-soft: #3a2018; --warn-ink: #f0a07c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1416; --panel: #151d20; --ink: #e3ebeb; --muted: #97a7ab; --line: #28353a;
+  --accent: #5cbfc3; --accent-soft: #15353a;
+  --tag: #f2c230; --tag-ink: #f6d36a; --tag-soft: #3a2f10;
+  --write: #ff9a5c; --write-soft: #3b2112;
+  --layer-screens: #58b0bd; --layer-services: #7dbd73; --layer-data: #98a8b3; --ext: #b88dcc; --ext-soft: #2c2133;
+  --post-soft: #1b3120; --post-ink: #9fd394;
+  --warn-soft: #3a2018; --warn-ink: #f0a07c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5; }
+
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 450px; height: 100%; }
+.stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); }
+.stage canvas { display: block; }
+.stage-ui {
+  position: absolute; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  top: calc(12px + env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: 12px;
+  pointer-events: none;
+}
+.stage-ui > * { pointer-events: auto; }
+.hint { font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+.nogl strong { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+.tip { position: absolute; z-index: 3; pointer-events: none; font-family: var(--font-mono); font-size: 11px; background: var(--ink); color: var(--panel); border-radius: 5px; padding: 3px 7px; white-space: nowrap; }
+
+/* Narration strip: says what the current hop does */
+.narr {
+  position: absolute; z-index: 2; left: max(12px, env(safe-area-inset-left, 0px)); right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  max-width: 780px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+  display: grid; gap: 6px; pointer-events: none;
+}
+.narr-top { display: flex; gap: 8px; align-items: baseline; min-width: 0; font-size: 12px; color: var(--muted); }
+.narr-top .route { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.narr-n { margin-left: auto; flex: none; font-variant-numeric: tabular-nums; }
+.narr-hop { display: flex; gap: 10px; align-items: baseline; font-size: 15px; font-weight: 500; min-height: 1.5em; }
+.narr-hop .hk { font-size: 10px; padding: 2px 6px; flex: none; }
+.narr-bar { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.narr-bar i { display: block; height: 100%; width: 0; background: var(--tag); }
+
+.panel {
+  min-width: 0; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line);
+  padding-block: 22px 32px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; align-content: start;
+}
+.eyebrow { font-family: var(--font-display); font-weight: 600; font-size: 13px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ver { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0; text-transform: none; background: var(--tag-soft); color: var(--tag-ink); border-radius: 4px; padding: 0 6px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 38px; line-height: 1; margin: 4px 0 8px; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 8px; color: var(--muted); }
+
+.btn, .tab, .stepbtn { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.btn { font-size: 13px; font-weight: 600; padding: 6px 12px; }
+.btn:hover, .tab:hover, .stepbtn:hover, .act-play:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tab { font-size: 13px; padding: 6px 10px; }
+.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); font-weight: 600; }
+.tab .new { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tag-ink); background: var(--tag-soft); border-radius: 3px; padding: 0 4px; margin-left: 6px; }
+
+.player { display: grid; gap: 10px; }
+.controls { display: flex; gap: 8px; align-items: center; }
+.controls .pos { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.stepbtn { width: 100%; text-align: left; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; font-size: 13px; border-color: transparent; }
+.stepbtn .n { font-family: var(--font-display); font-weight: 700; font-size: 14px; text-align: center; border-radius: 4px 7px 7px 4px; background: var(--accent-soft); color: var(--accent); padding: 1px 0; font-variant-numeric: tabular-nums; }
+.stepbtn .cnt { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+.stepbtn[aria-current="step"] { border-color: var(--tag); background: var(--tag-soft); font-weight: 600; }
+.stepbtn[aria-current="step"] .n { background: var(--tag); color: var(--panel); }
+.stepbtn.done .n { background: var(--line); color: var(--muted); }
+
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.card .meta { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.card h3 { font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.1; margin: 0; overflow-wrap: anywhere; }
+.card p { margin: 0; }
+.states { display: flex; flex-wrap: wrap; gap: 8px; }
+.state { display: grid; gap: 1px; padding: 6px 10px; border-radius: 8px; background: var(--write-soft); min-width: 0; }
+.state span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.state b { font-weight: 600; color: var(--write); }
+.issue { padding: 8px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--warn-ink); font-size: 13px; }
+.refs { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.refs li { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.refs-label, .sub-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+/* One act = one API call (or one background job) with its hops */
+.acts { display: grid; gap: 10px; min-width: 0; }
+.act { display: grid; gap: 6px; padding: 10px; border-radius: 8px; background: var(--bg); min-width: 0; border: 1px solid transparent; }
+.act.now { border-color: var(--tag); }
+.act-head { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.act-title { font-weight: 600; font-size: 13px; min-width: 0; }
+.act-play { margin-left: auto; flex: none; font: inherit; font-size: 11px; font-weight: 600; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 1px 8px; cursor: pointer; }
+.route { font-family: var(--font-mono); font-size: 11.5px; overflow-wrap: anywhere; min-width: 0; color: var(--ink); }
+button.route { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+button.route:hover { text-decoration-color: var(--accent); color: var(--accent); }
+.call-sub { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); overflow-wrap: anywhere; }
+.call-note { font-size: 12.5px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 11px; line-height: 1.5; border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; color: var(--muted); background: var(--panel); }
+.chip.perm { color: var(--ink); }
+.chip.anon { background: var(--warn-soft); color: var(--warn-ink); border-color: transparent; }
+.chip.key { background: var(--tag-soft); color: var(--tag-ink); border-color: transparent; }
+.hops { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 2px; }
+.hops li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 12.5px; padding: 2px 4px; border-radius: 5px; }
+.hops li.now { background: var(--tag-soft); }
+.hops li.skip { opacity: 0.4; }
+.ht { min-width: 0; overflow-wrap: anywhere; }
+.ht b { font-weight: 600; }
+#narrText { min-width: 0; overflow-wrap: anywhere; }
+.hk { font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.03em; text-align: center; border-radius: 4px; padding: 1px 0; }
+.hk-req, .hk-reply, .hk-run { background: var(--tag-soft); color: var(--tag-ink); }
+.hk-check, .hk-queue, .hk-consume { background: var(--post-soft); color: var(--post-ink); }
+.hk-read { background: var(--accent-soft); color: var(--accent); }
+.hk-write { background: var(--write-soft); color: var(--write); }
+.hk-bp, .hk-os { background: var(--ext-soft); color: var(--ext); }
+.hk-note, .hk-tick { background: var(--line); color: var(--muted); }
+.m { font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.02em; padding: 1px 5px; border-radius: 4px; flex: none; min-width: 42px; text-align: center; }
+.m-get { background: var(--accent-soft); color: var(--accent); }
+.m-post { background: var(--post-soft); color: var(--post-ink); }
+.m-put { background: var(--tag-soft); color: var(--tag-ink); }
+.m-delete { background: var(--warn-soft); color: var(--warn-ink); }
+.m-other { background: var(--line); color: var(--ink); }
+.rowlist { display: grid; gap: 6px; min-width: 0; }
+.rowitem { display: grid; gap: 3px; padding: 7px 10px; border-radius: 8px; background: var(--bg); min-width: 0; }
+.rowitem .act-head { align-items: baseline; }
+
+.facts { display: grid; grid-template-columns: minmax(0, 92px) minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13px; }
+.facts dt { color: var(--muted); font-size: 12px; font-weight: 600; }
+.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.tbl-wrap { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tbl th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl code { font-family: var(--font-mono); font-size: 11px; overflow-wrap: anywhere; }
+.tbl tfoot td { font-weight: 600; border-bottom: 0; }
+
+/* Endpoint list */
+.ep-intro { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+.ep-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.ep-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ep-controls input[type="search"], .ep-controls select { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 0; }
+.ep-controls input[type="search"] { width: 100%; font-family: var(--font-mono); font-size: 12px; }
+.ep-controls select { flex: 1 1 200px; }
+.ep-check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); cursor: pointer; }
+.ep-count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 8px; }
+.ep-list { display: grid; gap: 6px; margin-top: 8px; }
+.ep-asm { font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-top: 6px; }
+.ctl { border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.ctl summary { cursor: pointer; padding: 7px 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: baseline; list-style: none; }
+.ctl summary::-webkit-details-marker { display: none; }
+.ctl-name::before { content: "\25B8\00A0"; color: var(--muted); font-size: 11px; }
+.ctl[open] .ctl-name::before { content: "\25BE\00A0"; }
+.ctl[open] summary { border-bottom: 1px solid var(--line); }
+.ctl-name { font-weight: 600; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.ctl-n { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ctl-base { grid-column: 1 / -1; font-family: var(--font-mono); font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.eps { list-style: none; margin: 0; padding: 6px 10px 8px; display: grid; gap: 5px; }
+.eps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: baseline; }
+.eps .route { font-size: 11px; }
+.eps .act-name { grid-column: 2; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.eps li.hit { background: var(--tag-soft); border-radius: 6px; margin: 0 -6px; padding: 2px 6px; }
+.ep-empty { font-size: 13px; color: var(--muted); padding: 8px 0; }
+.ep-foot { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+
+.walk-intro { margin: 0; font-size: 13px; color: var(--muted); }
+.mini { font-size: 10px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); border-radius: 3px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
+.stepbtn[aria-current="step"] .mini { background: var(--panel); }
+.aside { padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); font-size: 13px; }
+.aside b { color: var(--accent); font-weight: 600; margin-right: 6px; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; font-size: 12px; color: var(--muted); }
+.legend div { display: flex; align-items: center; gap: 8px; }
+.sw { width: 14px; height: 10px; border-radius: 3px; flex: none; }
+.sw.dot { width: 10px; border-radius: 50%; }
+
+/* Labels drawn over the 3D model */
+.nlabel {
+  font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; white-space: nowrap; text-align: center;
+  line-height: 1.25; cursor: pointer; pointer-events: auto; transition: opacity 0.25s;
+}
+.nlabel small { display: block; font-weight: 400; font-size: 10.5px; color: var(--muted); }
+.nlabel .st { display: block; font-size: 10.5px; font-weight: 600; color: var(--write); }
+.nlabel .st:empty { display: none; }
+.nlabel.dim { opacity: 0.35; }
+.nlabel.on { border-color: var(--tag); box-shadow: 0 0 0 1px var(--tag); }
+.nlabel.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+.llabel { font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; pointer-events: none; }
+.plabel {
+  font-family: var(--font-body); font-size: 11.5px; font-weight: 600; color: var(--ink); background: var(--panel);
+  border: 1.5px solid var(--tag); border-radius: 6px; padding: 2px 8px; white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+.plabel.k-read { border-color: var(--accent); }
+.plabel.k-write { border-color: var(--write); }
+.plabel.k-bp, .plabel.k-os { border-color: var(--ext); }
+.plabel.k-queue, .plabel.k-consume, .plabel.k-check { border-color: var(--post-ink); }
+.plabel.bad { border-color: var(--warn-ink); }
+
+@media (max-width: 900px) {
+  html, body { height: auto; }
+  .app { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .stage { height: 64vh; min-height: 380px; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .hint { display: none; }
+  .narr-hop { font-size: 13.5px; }
+}
+@media (max-width: 420px) {
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .facts dd { margin-bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .nlabel { transition: none; } }
+.zlabel { font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1px 10px; white-space: nowrap; pointer-events: none; transition: opacity 0.2s; }
+.zlabel.dim { opacity: 0.5; }
+.far .nlabel.dim { opacity: 0; pointer-events: none; }
+.llabel { transition: opacity 0.2s; }
+.llabel.dim { opacity: 0.4; }
+.far .llabel.dim { opacity: 0; }
+.chip.sys { color: var(--ink); background: var(--bg); white-space: nowrap; }
+.zlabel.base { font-size: 13px; }
+.tab-group { flex: 0 0 100%; font-family: var(--font-display); font-weight: 700; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+.tab-group:first-child { margin-top: 0; }
+.plabel.live { font-size: 10.5px; padding: 0 5px; opacity: 0.94; }
+.live.far .plabel { display: none; }
+.live.far .nlabel { font-size: 10.5px; padding: 0 5px; line-height: 1.5; }
+.live.far .nlabel small { display: none; }
+.fam { display: flex; flex-direction: column; gap: 6px; }
+.fam-row { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 1px 8px; align-items: start; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); transition: border-color 0.2s; }
+.fam-row.busy { border-color: var(--tag); }
+.fam-row input { margin: 3px 0 0; }
+.fam-who { font-weight: 600; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; cursor: pointer; }
+.fam-now { grid-column: 2; font-family: var(--font-mono); font-size: 11.5px; color: var(--tag-ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; overflow-wrap: anywhere; min-width: 0; }
+.fam-now:disabled { color: var(--muted); cursor: default; }
+.fam-now:not(:disabled):hover { text-decoration: underline; }
+.fam-does { grid-column: 2; font-size: 12px; color: var(--muted); }
+.fam-count { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
+.fam-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.fam-log li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: baseline; }
+.fam-log li.x { padding-left: 14px; color: var(--muted); }
+.fam-log li.ok { font-weight: 600; color: var(--post-ink); }
+.fam-row.wait { border-style: dashed; }
+.fam-row.wait .fam-now { font-family: inherit; font-style: italic; }
+.fam-log button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; min-width: 0; }
+.fam-log button:hover { text-decoration: underline; }
+.ep-row select { min-width: 0; max-width: 100%; }
+</style>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <div class="stage-ui">
+      <button type="button" class="btn" id="resetView">Fit step</button>
+      <button type="button" class="btn" id="allView">Show all</button>
+      <button type="button" class="btn" id="followBtn" aria-pressed="true">Follow: on</button>
+      <button type="button" class="btn" id="replayBtn">Replay step</button>
+      <button type="button" class="btn" id="speedBtn" aria-label="Playback speed">Speed 1×</button>
+      <span class="hint">Drag to turn · scroll to zoom · click a block or an endpoint tile</span>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="narr" id="narr">
+      <div class="narr-top"><span id="narrPill"></span><code class="route" id="narrRoute"></code><span class="narr-n" id="narrN"></span></div>
+      <div class="narr-hop"><span class="hk" id="narrKind"></span><span id="narrText"></span></div>
+      <div class="narr-bar"><i id="narrBar"></i></div>
+    </div>
+    <div class="nogl" id="nogl" hidden><div><strong>The 3D view can't load here</strong>The step list on the right still plays each call hop by hop.</div></div>
+  </div>
+
+  <aside class="panel" aria-label="Walkthroughs">
+    <header>
+      <div class="eyebrow">Finance API · Filing agent · Baseplan <span class="ver">a8f2b0e · 3 Dec 2026</span></div>
+      <h1>The finance desk, traced from code</h1>
+      <p class="lede">The Onsite Live finance desk for Accounts Payable and Accounts Receivable, built from kofax-reviewed-rules. Watch every actor at once, or step through one job: an invoice arriving by email, a review and approval, posting to Baseplan, Triage, remittances matched to bank payments, and the Lockbox file. Every hop comes from a line of code; all 86 endpoints are in the list.</p>
+    </header>
+
+    <section>
+      <h2>Walkthroughs</h2>
+      <div class="tabs" id="tabs" role="group" aria-label="Walkthroughs"></div>
+    </section>
+
+    <section class="player">
+      <p class="walk-intro" id="walkIntro" hidden></p>
+      <div class="controls">
+        <button type="button" class="btn" id="prevBtn">Back</button>
+        <button type="button" class="btn primary" id="playBtn">Play</button>
+        <button type="button" class="btn" id="nextBtn">Next</button>
+        <span class="pos" id="pos"></span>
+      </div>
+      <ol class="steps" id="steps"></ol>
+    </section>
+
+    <article class="card" id="stepCard"></article>
+
+    <article class="card" id="partCard"></article>
+
+    <section class="card" id="apiSection" aria-labelledby="apiTitle">
+      <div>
+        <h2 id="apiTitle">API endpoints</h2>
+        <p class="ep-intro" id="epIntro"></p>
+      </div>
+      <div class="ep-controls">
+        <label class="sub-label" for="epSearch">Search</label>
+        <input type="search" id="epSearch" placeholder="Part of a route or an action name" autocomplete="off" spellcheck="false">
+        <div class="ep-row">
+          <select id="epSys" aria-label="System"></select>
+          <select id="epAsm" aria-label="Module"></select>
+          <label class="ep-check" for="epAnon"><input type="checkbox" id="epAnon"> Open without sign-in only</label>
+        </div>
+      </div>
+      <div class="ep-count" id="epCount"></div>
+      <div class="ep-list" id="epList"></div>
+      <p class="ep-foot" id="epFoot"></p>
+    </section>
+
+    <section>
+      <h2>Key</h2>
+      <div class="legend">
+        <div><span class="sw dot" style="background: var(--tag)"></span>Request and reply</div>
+        <div><span class="sw dot" style="background: var(--accent)"></span>Reads a table</div>
+        <div><span class="sw dot" style="background: var(--write)"></span>Writes a table</div>
+        <div><span class="sw dot" style="background: var(--ext)"></span>Calls another system</div>
+        <div><span class="sw dot" style="background: var(--post-ink)"></span>Sign-in check, queue</div>
+        <div><span class="sw" style="background: var(--layer-data)"></span>Table group</div>
+        <div><span class="m m-get">GET</span><span class="m m-post">POST</span>Tile colour</div>
+        <div><span class="m m-put">PUT</span><span class="m m-delete">DELETE</span>= HTTP method</div>
+      </div>
+      <p class="ep-foot">A tile that sticks out of its tower is open without sign-in. Each system has its own gate: a call from one system to another crosses the gate of the system it enters.</p>
+    </section>
+  </aside>
+</div>
+
+<script type="application/json" id="epdata">{"desk":[{"a":"OnsiteFinance.Api","c":"AdminController","b":"/api/finance/admin","e":[["GET","/api/finance/admin/mailboxes/{workspace:regex(^(ap|ar)$)}","Mailbox",0],["POST","/api/finance/admin/mailboxes/{workspace:regex(^(ap|ar)$)}/failed/{id:long}/retry","RetryMail",0],["GET","/api/finance/admin/agents/{workspace:regex(^(ap|ar)$)}","Agents",0],["GET","/api/finance/admin/decisions","Decisions",0],["GET","/api/finance/admin/rules","Rules",0],["GET","/api/finance/admin/connections","Connections",0],["POST","/api/finance/admin/connections/baseplan-export/test","TestBaseplanExport",0],["GET","/api/finance/admin/users","Users",0],["GET","/api/finance/admin/tokens","Tokens",0],["GET","/api/finance/admin/token-usage","TokenUsage",0],["GET","/api/finance/admin/settings","Settings",0],["GET","/api/finance/admin/agent-settings","AgentSettings",0],["GET","/api/finance/admin/agent-settings/changes","SettingChanges",0],["GET","/api/finance/admin/agent-settings/{key}/history","History",0],["PUT","/api/finance/admin/agent-settings/{key}","Save",0],["POST","/api/finance/admin/agent-settings/{key}/restore","Restore",0],["POST","/api/finance/admin/agent-settings/{key}/reset","Reset",0],["GET","/api/finance/admin/prompt-trials/{workspace:regex(^(ap|ar)$)}","PromptTrials",0],["GET","/api/finance/admin/library/{workspace:regex(^(ap|ar)$)}","Library",0],["GET","/api/finance/admin/library/layouts/{id:long}","LibraryLayout",0],["POST","/api/finance/admin/library/layouts/{id:long}/withdraw","WithdrawLearned",0]],"f":"OnsiteFinance.Api/AdminController.cs"},{"a":"OnsiteFinance.Api","c":"ArCashController","b":"/api/finance/ar","e":[["POST","/api/finance/ar/bank-files","LoadBankFile",0],["POST","/api/finance/ar/bank-files/simulate","SimulatePayment",0],["GET","/api/finance/ar/matching","Matching",0],["POST","/api/finance/ar/matching/auto","RunAuto",0],["POST","/api/finance/ar/matching/try","TryMatch",0],["POST","/api/finance/ar/matching/match","Match",0],["GET","/api/finance/ar/matching/claims","Claims",0],["POST","/api/finance/ar/matching/claims","Claim",0],["POST","/api/finance/ar/matching/claims/release","ReleaseClaims",0],["POST","/api/finance/ar/matching/claims/take-over","TakeOverClaim",0],["GET","/api/finance/ar/documents/{id:long}/payment","Payment",0],["POST","/api/finance/ar/documents/{id:long}/payment/reject","RejectFromMatching",0],["POST","/api/finance/ar/matching/{linkId:long}/unmatch","Unmatch",0],["GET","/api/finance/ar/lockbox/plan","LockboxPlan",0],["POST","/api/finance/ar/lockbox/write","WriteLockbox",0],["POST","/api/finance/ar/eod/run","RunEod",0],["GET","/api/finance/ar/lockbox-files/{id:long}","DownloadLockbox",0]],"f":"OnsiteFinance.Api/ArCashController.cs"},{"a":"OnsiteFinance.Api","c":"FinanceController","b":"/api/finance","e":[["GET","/api/finance/{workspace:regex(^(ap|ar)$)}/queue","Queue",0],["GET","/api/finance/{workspace:regex(^(ap|ar)$)}/touchless","Touchless",0],["GET","/api/finance/me","Me",0],["POST","/api/finance/{workspace:regex(^(ap|ar)$)}/documents","Upload",0],["GET","/api/finance/documents/{id:long}","Get",0],["GET","/api/finance/documents/{id:long}/words","Words",0],["GET","/api/finance/documents/{id:long}/pages/{page:int}","PageImage",0],["GET","/api/finance/documents/{id:long}/file","DocumentFile",0],["GET","/api/finance/documents/{id:long}/email","Email",0],["GET","/api/finance/documents/{id:long}/email/as-sent","EmailAsSent",0],["GET","/api/finance/documents/{id:long}/email/raw","EmailRaw",0],["POST","/api/finance/documents/{id:long}/extras/keep","KeepExtras",0],["POST","/api/finance/documents/{id:long}/unconverted/done","UnconvertedDone",0],["POST","/api/finance/documents/{id:long}/extras/move","MoveExtra",0],["POST","/api/finance/documents/{id:long}/fields/{fieldId:long}","FieldAction",0],["POST","/api/finance/documents/{id:long}/baseplan-supplier","PickSupplier",0],["GET","/api/finance/documents/{id:long}/baseplan-suppliers","SearchSuppliers",0],["GET","/api/finance/ap/baseplan-suppliers","SearchApSuppliers",0],["GET","/api/finance/ap/supplier-categories","SupplierCategories",0],["GET","/api/finance/documents/{id:long}/baseplan-pos","SearchPos",0],["POST","/api/finance/documents/{id:long}/invoice-kind","SetInvoiceKind",0],["POST","/api/finance/documents/{id:long}/subhire","MarkSubhire",0],["GET","/api/finance/{workspace:regex(^(ap|ar)$)}/triage","Triage",0],["GET","/api/finance/{workspace:regex(^(ap|ar)$)}/triage/{id:long}","TriageItem",0],["GET","/api/finance/{workspace:regex(^(ap|ar)$)}/triage/{id:long}/email","TriageEmail",0],["GET","/api/finance/{workspace:regex(^(ap|ar)$)}/triage/{id:long}/email/as-sent","TriageEmailAsSent",0],["POST","/api/finance/{workspace:regex(^(ap|ar)$)}/triage/{id:long}/resolve","TriageResolve",0],["POST","/api/finance/{workspace:regex(^(ap|ar)$)}/triage/{id:long}/reopen","TriageReopen",0],["POST","/api/finance/{workspace:regex(^(ap|ar)$)}/triage/reply","TriageReply",0],["POST","/api/finance/documents/{id:long}/baseplan-recheck","RecheckBaseplan",0],["POST","/api/finance/documents/{id:long}/remittances/{remittanceId:long}/lines","AddLine",0],["POST","/api/finance/documents/{id:long}/remittances/{remittanceId:long}/rows","FillRows",0],["POST","/api/finance/documents/{id:long}/lines/{lineId:long}/remove","RemoveLine",0],["POST","/api/finance/documents/{id:long}/review","Review",0],["GET","/api/finance/documents/{id:long}/split","Split",0],["POST","/api/finance/ap/merge","Merge",0],["POST","/api/finance/ap/merge-suggestions/{id:long}/decline","DeclineMerge",0],["POST","/api/finance/documents/{id:long}/split","ApplySplit",0],["POST","/api/finance/documents/{id:long}/export","Export",0],["POST","/api/finance/documents/{id:long}/export/again","SendExportAgain",0],["POST","/api/finance/documents/{id:long}/export/confirm","ConfirmExport",0],["GET","/api/finance/{workspace:regex(^(ap|ar)$)}/templates","Templates",0],["PUT","/api/finance/{workspace:regex(^(ap|ar)$)}/templates/{key}","SaveTemplate",0],["GET","/api/finance/{workspace:regex(^(ap|ar)$)}/templates/{key}/history","TemplateHistory",0],["GET","/api/finance/{workspace:regex(^(ap|ar)$)}/stats","Stats",0],["GET","/api/finance/{workspace:regex(^(ap|ar)$)}/email-failures","EmailFailures",0],["POST","/api/finance/documents/{id:long}/undo","Undo",0]],"f":"OnsiteFinance.Api/FinanceController.cs"},{"a":"Minimal APIs","c":"Health check (Program.cs)","b":"","e":[["GET","/health","minimal API",1]],"f":"OnsiteFinance.Api/Program.cs","x":1}]}</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+(function () {
+  "use strict";
+  var reduceMotion = false;
+  try { reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  // ---------- Data helpers ----------
+  // An act is one API call, one scheduled job, one queue consumer run, or one step taken by an app outside the API.
+  // Its trace lists what it does, in order: rd = reads a table, wr = writes a table, out = calls another system or service,
+  // qu = puts a command on the queue, nt = a note, rep = the reply (added at the end when left out).
+  function api(m, r, a, p, src, by, trace, o) {
+    var c = { kind: "api", m: m, r: r, a: a, p: p, src: src, by: by, trace: trace || [] };
+    if (o) Object.keys(o).forEach(function (k) { c[k] = o[k]; });
+    return c;
+  }
+  function job(title, tick, trace, o) {
+    var c = { kind: "job", title: title, tick: tick, src: META.timer || "jobs", trace: trace || [] };
+    if (o) Object.keys(o).forEach(function (k) { c[k] = o[k]; });
+    return c;
+  }
+  function bg(title, consume, trace, o) {
+    var c = { kind: "bg", title: title, consume: consume, src: META.consumer || "consumers", trace: trace || [] };
+    if (o) Object.keys(o).forEach(function (k) { c[k] = o[k]; });
+    return c;
+  }
+  function app(src, title, trace, o) {
+    var c = { kind: "app", title: title, src: src, trace: trace || [] };
+    if (o) Object.keys(o).forEach(function (k) { c[k] = o[k]; });
+    return c;
+  }
+  function use(call, a, b) { return { call: call, range: [a, b] }; }
+  function rd(to, t) { return { k: "read", to: to, t: t }; }
+  function wr(to, t, set) { return { k: "write", to: to, t: t, set: set }; }
+  function out(to, t, from) { return { k: "os", to: to, t: t, from: from }; }
+  function qu(t, to) { return { k: "queue", to: to || META.queue || "queue", t: t }; }
+  function nt(t) { return { k: "note", t: t }; }
+  function rep(t) { return { k: "reply", t: t }; }
+  // A call from inside one API into another system's API, with that endpoint's own trace
+  function xcall(sys, m, r, a, p, trace, o) {
+    var c = { k: "call", sys: sys, m: m, r: r, a: a, p: p, trace: trace || [] };
+    if (o) Object.keys(o).forEach(function (k) { c[k] = o[k]; });
+    return c;
+  }
+  // In the live view: this call waits until every fact in "needs" has been given, and gives its own when it ends
+  function dp(call, needs, gives) { return { call: call, needs: needs || [], gives: gives || [] }; }
+
+  // ---------- Parts of the system ----------
+  var Y = { base: -4.6, data: 0, services: 4.4, screens: 8.8 };
+  var GATE_Y = 7.6;
+  var ZONE_DEPTH = 9.6;
+
+  var SYSTEMS = [
+    { id: "desk", label: "Finance desk (AP and AR)", short: "Finance desk", x0: -16.0, x1: 16.0, layers: ["data", "services", "screens"],
+      gate: [-15.4, 15.6, -2.9, 4.5], gateLabel: "Finance API gate · Entra ID sign-in, then a desk permission",
+      signIn: "Entra ID token", defaultModule: "OnsiteFinance.Api", openText: " have no sign-in rule in the code",
+      epNote: "Every controller action of the finance API is listed (3 controllers, 85 actions), plus the /health check that Program.cs maps outside the controllers and lets in without sign-in. Every action needs a signed-in Entra ID user through the fallback policy in Program.cs; each action then checks a desk permission itself (finance.ap.view, .modify, .settings and the same for ar). That check is in the action body, so the list shows it as sign-in only. Routes are as callers see them behind the UAT ingress (onsiteliveuat-api.onsite.com.au/api/finance). Built from kofax-reviewed-rules, commit a8f2b0e, dated 3 December 2026; read from code, not tested." },
+    { id: "filing", label: "Filing agent (on-premises)", short: "Filing agent", x0: 17.8, x1: 25.0, layers: ["data", "services"],
+      epNote: "The filing agent is a Windows service with no API: it answers no requests. Built from kofax-reviewed-rules, commit a8f2b0e, dated 3 December 2026." },
+    { id: "base", label: "Outside services", short: "Outside", x0: -16.0, x1: 25.0, layers: ["base"], ext: true, base: true }
+  ];
+
+  var META = {
+    kinds: { bp: "CALLS BASEPLAN" },
+    timer: "refresher", queue: "outbox", consumer: "poller",
+    modules: { "OnsiteFinance.Api": "Finance API", "Minimal APIs": "Outside the controllers (Program.cs)" }
+  };
+
+  var NODES = {};
+  function part(sys, id, def) { def.sys = sys; NODES[id] = def; }
+
+  part("desk", "apDesk", { label: "AP desk", sub: "queue · review · triage", layer: "screens", pos: [-11.0, Y.screens, 0.4], shape: "monitor", size: [1.9, 1.1, 0.6],
+    info: "The Accounts Payable side of the finance desk in Onsite Live, under apps/finance/ap: dashboard, queue, review of one invoice, and Triage for mail that is not an invoice.",
+    refs: ["Web/fuse-angular/src/app/modules/admin/finance-desk/finance-desk.routes.ts:18-50", "desk-api.service.ts:27"] });
+  part("desk", "arDesk", { label: "AR desk", sub: "remittances · matching", layer: "screens", pos: [-4.5, Y.screens, 0.4], shape: "monitor", size: [1.9, 1.1, 0.6],
+    info: "The Accounts Receivable side, under apps/finance/ar: remittance review, Remittance Matching (bank payments against remittances), the Lockbox and end-of-day files.",
+    refs: ["finance-desk.routes.ts:22-26", "desk-remittance-matching.component.ts:361-513"] });
+  part("desk", "adminDesk", { label: "Desk admin", sub: "settings · mailboxes · learning", layer: "screens", pos: [2.0, Y.screens, 0.4], shape: "monitor", size: [1.9, 1.1, 0.6],
+    info: "The admin pages: agent settings and their history, rules, email templates, mailbox health, the learning library and token usage. Either side's Settings permission opens them.",
+    refs: ["finance-desk.routes.ts:29-50", "desk-admin-api.service.ts:12", "OnsiteFinance.Application/Access.cs:84-89"] });
+  part("desk", "lockboxImport", { label: "Baseplan Lockbox import", sub: "done by a person", layer: "screens", pos: [9.5, Y.screens, 0.4], shape: "monitor", size: [1.9, 1.1, 0.6], ext: true,
+    info: "Someone downloads the Lockbox file from the desk and imports it into Baseplan's LockBox_BOA import. No code here sends the file anywhere; the import itself is not in any repository.",
+    refs: ["OnsiteFinance/db-scripts/finance/038-ar-lockbox-and-eod.sql:6-7", "desk-cash-export.component.ts:8-12"] });
+
+  part("desk", "refresher", { label: "Queue refresher", short: "Queue refresher", sub: "inside the API", layer: "services", pos: [-12.5, Y.services, -4.0], shape: "clock", size: [1.1, 1.14, 0.6],
+    info: "A background loop inside the finance API. It runs every minute, or one second after something asks it to (approving, opening the queue).",
+    facts: [["Every minute, or on request", "Re-checks stale queue documents against Baseplan"], ["AP", "Moves subhire invoices to Triage, re-checks held ones, posts approved invoices to Baseplan (20 a sweep)"], ["AR", "Runs auto matching"], ["Every sweep", "Retries waiting emails; archives old documents between 1 and 5 am"]],
+    refs: ["OnsiteFinance.Api/QueueRefresher.cs:11-120"] });
+  part("desk", "poller", { label: "Mail poller", short: "Mail poller", sub: "inside the API", layer: "services", pos: [-9.0, Y.services, -4.0], shape: "workers", size: [1.3, 0.9, 0.7],
+    info: "Watches the AP and AR mailboxes through Microsoft Graph every minute, when mail intake is switched on in Settings. It stops at start-up if no mailbox is set.",
+    facts: [["Every minute", "Takes new mail from the AP inbox, then the AR inbox"], ["Each message", "Saves the raw email, reads its attachments into documents, or sends it to Triage"]],
+    refs: ["OnsiteFinance.Api/MailPoller.cs:10-35", "OnsiteFinance.Application/MailIntake.cs:78"] });
+  part("desk", "tester", { label: "Learning tester", short: "Learning tester", sub: "inside the API", layer: "services", pos: [-5.5, Y.services, -4.0], shape: "clock", size: [1.1, 1.14, 0.6],
+    info: "Every 30 seconds it re-reads earlier documents with candidate learned layouts and prompt versions, and records whether they read better. It does not change queue documents.",
+    facts: [["Every 30 seconds", "Tests new learning and prompt versions"]],
+    refs: ["OnsiteFinance.Api/LearningTester.cs:7-19"] });
+  part("desk", "outbox", { label: "Email outbox", short: "Email outbox", sub: "retries 1, 5, 15 min", layer: "services", pos: [-2.0, Y.services, -4.0], shape: "conveyor", size: [1.6, 0.5, 0.7],
+    info: "Notices to suppliers and alerts to the AP team are queued here, tried at once, and retried after 1, 5 and 15 minutes before they are marked failed.",
+    refs: ["OnsiteFinance.Application/Outbox.cs:39-118"] });
+
+  part("desk", "access", { label: "Desk permissions", short: "Desk permissions", sub: "in each action", layer: "services", pos: [3.2, Y.services, 1.0], shape: "badge", size: [1.0, 1.0, 0.4],
+    info: "After sign-in, every action asks for a desk permission: view, modify or settings, for AP or AR. They come from the user's Onsite Live roles, matched on the Entra group in the token.",
+    names: "finance.ap.view, finance.ap.modify, finance.ap.settings, finance.ar.view, finance.ar.modify, finance.ar.settings",
+    refs: ["OnsiteFinance.Application/Access.cs:10-120", "OnsiteFinance.Infrastructure/SqlRolePermissions.cs:8-25"] });
+  part("desk", "reader", { label: "Reading pipeline", short: "Reading pipeline", sub: "upload · OCR · AI · checks", layer: "services", pos: [6.6, Y.services, -1.9], shape: "bot", size: [1.2, 1.2, 0.8],
+    info: "Turns a file into a queue document: unpacks emails and zips, converts Office files, reads the text, asks what kind of document it is, extracts the fields, then checks them against Baseplan.",
+    refs: ["OnsiteFinance.Application/IntakeService.cs:20-100", "OnsiteFinance.Application/UploadService.cs:52-267"] });
+  part("desk", "office", { label: "LibreOffice", short: "LibreOffice", sub: "in the container", layer: "services", pos: [9.6, Y.services, 1.0], shape: "box", size: [1.4, 0.6, 0.9],
+    info: "Word and Excel attachments are converted to PDF by LibreOffice running headless inside the API's own container.",
+    refs: ["OnsiteFinance/Dockerfile:18-28", "OnsiteFinance.Infrastructure/LibreOffice.cs:66-79"] });
+  part("desk", "automation", { label: "Automatic steps", short: "Automatic steps", sub: "after each upload", layer: "services", pos: [12.6, Y.services, -1.9], shape: "hex", size: [1.2, 0.5, 1.1],
+    info: "What happens without a person once a document is read: subhire invoices go to Triage, statements are filed, sure splits are applied, and clean invoices under the limit are approved straight through.",
+    refs: ["OnsiteFinance.Application/AutomationService.cs:38-130"] });
+
+  part("desk", "docs", { label: "Documents", kind: "table", layer: "data", pos: [-13.6, Y.data, -1.5], shape: "db", size: [1.5, 0.55, 1.5],
+    info: "One row per document with its pages, the fields read from it and how each was confirmed, its review status and its queue state.",
+    names: "finance.Document, finance.DocumentPage, finance.DocumentField, finance.DocumentSplit, finance.SupplierChoice",
+    refs: ["OnsiteFinance.Infrastructure/FinanceDbContext.cs:14-24, 72-115"] });
+  part("desk", "audit", { label: "Audit trail", kind: "table", layer: "data", pos: [-11.6, Y.data, 1.9], shape: "db", size: [1.5, 0.55, 1.5],
+    info: "Every change by a person or by the system, append-only (a trigger refuses updates), and every AI call with its tokens.",
+    names: "finance.AuditEvent, finance.ModelCall", refs: ["FinanceDbContext.cs:19-20, 101-107"] });
+  part("desk", "triage", { label: "Triage and mail intake", kind: "table", layer: "data", pos: [-9.6, Y.data, -1.5], shape: "db", size: [1.5, 0.55, 1.5],
+    info: "One row per email taken from a mailbox, the mailbox's progress, and the Triage items for mail that is not an invoice or a remittance.",
+    names: "finance.MailIntake, finance.MailboxState, finance.TriageItem", refs: ["FinanceDbContext.cs:32-34, 131-141"] });
+  part("desk", "mailq", { label: "Email outbox", kind: "table", layer: "data", pos: [-7.6, Y.data, 1.9], shape: "db", size: [1.5, 0.55, 1.5],
+    info: "Every email the desk sends or means to send, with its state and attempts.",
+    names: "finance.EmailOutbox", refs: ["FinanceDbContext.cs:31, 130"] });
+  part("desk", "exports", { label: "Exports to Baseplan", kind: "table", layer: "data", pos: [-5.6, Y.data, -1.5], shape: "db", size: [1.5, 0.55, 1.5],
+    info: "One row per invoice sent to Baseplan with its state (claimed, sent, created, refused, unknown, stopped), and every attempt.",
+    names: "finance.Export, finance.ExportAttempt", refs: ["FinanceDbContext.cs:29-30, 182-192", "OnsiteFinance.Domain/Export.cs:6-13"] });
+  part("desk", "settings", { label: "Settings and templates", kind: "table", layer: "data", pos: [-3.6, Y.data, 1.9], shape: "db", size: [1.5, 0.55, 1.5],
+    info: "Agent settings per side, every earlier version, and the email templates (rows keyed template.ap or template.ar).",
+    names: "finance.AgentSetting, finance.AgentSettingVersion", refs: ["FinanceDbContext.cs:21-22, 108-113", "db-scripts/finance/029-email-outbox-and-archive.sql:23-24"] });
+  part("desk", "learning", { label: "Learning library", kind: "table", layer: "data", pos: [-1.6, Y.data, -1.5], shape: "db", size: [1.5, 0.55, 1.5],
+    info: "Supplier layouts the desk has learned from reviewed documents, their versions and changes, and prompt trials.",
+    names: "finance.SupplierLayout, finance.LearningVersion, finance.LearningChange, finance.PromptTrial", refs: ["FinanceDbContext.cs:25-28, 116-129"] });
+  part("desk", "remits", { label: "Remittances", kind: "table", layer: "data", pos: [0.4, Y.data, 1.9], shape: "db", size: [1.5, 0.55, 1.5],
+    info: "The payment advice read from a remittance, and its lines: which invoices the customer says they paid.",
+    names: "finance.RemittancePayment, finance.RemittanceAllocation", refs: ["FinanceDbContext.cs:88-91"] });
+  part("desk", "bank", { label: "Bank payments", kind: "table", layer: "data", pos: [2.4, Y.data, -1.5], shape: "db", size: [1.5, 0.55, 1.5],
+    info: "Each bank file loaded and each payment in it, with how much is still outstanding and where it stands: open, matched or end of day.",
+    names: "finance.BankFile, finance.BankTransaction", refs: ["FinanceDbContext.cs:144-150", "db-scripts/finance/036-ar-bank-transactions.sql"] });
+  part("desk", "matches", { label: "Cash matches", kind: "table", layer: "data", pos: [4.4, Y.data, 1.9], shape: "db", size: [1.5, 0.55, 1.5],
+    info: "Each pairing of a bank payment with remittances and how the money is allocated, plus the short claims people hold while they match by hand.",
+    names: "finance.CashMatch, finance.CashAllocation, finance.CashClaim, finance.CashClaimTakeOver", refs: ["FinanceDbContext.cs:157-181", "db-scripts/finance/037-ar-matching-and-allocation.sql", "053-cash-match-claims.sql"] });
+  part("desk", "lockbox", { label: "Lockbox files", kind: "table", layer: "data", pos: [6.4, Y.data, -1.5], shape: "db", size: [1.5, 0.55, 1.5],
+    info: "The Lockbox and end-of-day files, kept whole in the Content column, and one record per line written.",
+    names: "finance.LockboxFile, finance.LockboxRecord", refs: ["FinanceDbContext.cs:171-177", "db-scripts/finance/038-ar-lockbox-and-eod.sql:54"] });
+  part("desk", "roles", { label: "Onsite Live roles", kind: "table", layer: "data", pos: [8.4, Y.data, 1.9], shape: "db", size: [1.5, 0.55, 1.5], ext: true,
+    info: "Onsite Live's own role tables, in the same database. The six finance permissions are ticked per role in Onsite Live Settings, Roles; the desk reads them, never writes them.",
+    names: "dbo.Role, dbo.RolePermissionMapper, dbo.Permission", refs: ["OnsiteFinance.Infrastructure/SqlRolePermissions.cs:8-25", "db-scripts/finance/022-desk-permissions-in-onsitelive-roles.sql"] });
+
+  part("filing", "filer", { label: "Filing agent", short: "Filing agent", sub: "Windows service", layer: "services", pos: [21.4, Y.services, 0.0], shape: "workers", size: [1.3, 0.9, 0.7],
+    info: "A Windows service that, every minute, copies new files under a blob folder to a network share and stamps each blob as copied. Committed settings map finance/ap/SubhireDocs to the Kofax share.",
+    issue: "No deployment for it is in the repository. Until it is installed on a server inside the network, subhire PDFs stay in blob storage only.",
+    facts: [["Every 60 seconds (FilingAgent:EverySeconds)", "Copies uncopied blobs to the share"]],
+    refs: ["OnsiteFinance/OnsiteFinance.FilingAgent/Program.cs:8-105", "OnsiteFinance/OnsiteFinance.FilingAgent/appsettings.json:13"] });
+  part("filing", "share", { label: "Kofax scan share", kind: "table", layer: "data", pos: [21.4, Y.data, 0.0], shape: "docs", size: [1.3, 0.8, 1.0], ext: true,
+    info: "The file share AP already uses for scanned documents. The agent writes each file once and never overwrites.",
+    names: "\\\\ONSSYDFS01\\commondata$\\ScannedAP\\SubhireDocs", refs: ["OnsiteFinance.FilingAgent/appsettings.json:13"] });
+
+  part("base", "entra", { label: "Entra ID", sub: "sign-in", layer: "base", pos: [-13.5, Y.base, 0.4], shape: "badge", size: [1.0, 1.0, 0.4], ext: true,
+    info: "Issues the token the desk sends. It is the same Entra app as the Onsite Live screens and API, so one sign-in covers both.",
+    refs: ["OnsiteFinance.Api/Program.cs:14-15", "Azure/k8s/Uat/finance-configmap.yaml:16-19"] });
+  part("base", "mailbox", { label: "AP and AR mailboxes", sub: "Microsoft Graph", layer: "base", pos: [-10.0, Y.base, 0.4], shape: "mail", size: [1.1, 0.75, 0.7], ext: true,
+    info: "The inboxes suppliers and customers write to. The desk lists new mail, downloads each message whole, and moves it to Processed or Inbox/Triage.",
+    refs: ["OnsiteFinance.Infrastructure/GraphMailbox.cs:16-159"] });
+  part("base", "ocr", { label: "Document Intelligence", sub: "OCR, prebuilt-read", layer: "base", pos: [-6.6, Y.base, 0.4], shape: "cloud", size: [1.5, 0.95, 1.0], ext: true,
+    info: "Azure Document Intelligence reads the words and their positions from each page.",
+    refs: ["OnsiteFinance.Infrastructure/Reading.cs:34-59"] });
+  part("base", "decision", { label: "Decision classifier", sub: "Azure AI", layer: "base", pos: [-3.2, Y.base, 0.4], shape: "bot", size: [1.2, 1.2, 0.8], ext: true,
+    info: "Answers configured questions over the text: what kind of document is this, and which pages start a new invoice.",
+    refs: ["OnsiteFinance.Infrastructure/Reading.cs:93-152"] });
+  part("base", "gpt", { label: "GPT model", sub: "Responses API", layer: "base", pos: [0.2, Y.base, 0.4], shape: "bot", size: [1.2, 1.2, 0.8], ext: true,
+    info: "Extracts the fields as structured data: supplier ABN and bank details, PO, invoice number, date and totals for AP; payer and lines for AR.",
+    refs: ["OnsiteFinance.Infrastructure/Reading.cs:214-309"] });
+  part("base", "bpsql", { label: "Baseplan (replica)", sub: "SQL views and synonyms", layer: "base", pos: [3.8, Y.base, 0.4], shape: "db", size: [1.5, 0.55, 1.5], ext: true,
+    info: "Baseplan's replicated database, read through synonyms and views for suppliers, purchase orders, supplier and customer invoices. Results are cached for five minutes.",
+    names: "dbo.SupplierMaster, dbo.CustomerMaster, ref.vw_BaseplanPurchaseOrder, ref.vw_BaseplanPoInvoiced, ref.vw_BaseplanSupplierInvoice, ref.vw_BaseplanSupplierDetail, ref.vw_BaseplanCustomerInvoice, dbo.PO_Orders, dbo.PO_OrderDetails",
+    refs: ["OnsiteFinance.Infrastructure/SqlBaseplanLookup.cs:16-360", "db-scripts/finance/027-baseplan-synonyms-and-views.sql"] });
+  part("base", "bprest", { label: "Baseplan API", sub: "MobilityAPI", layer: "base", pos: [7.4, Y.base, 0.4], shape: "cloud", size: [1.5, 0.95, 1.0], ext: true,
+    info: "Baseplan's REST gateway. The desk logs in, creates a creditor invoice from a PDF it has placed in the export folder, and can look the invoice up again. It replies with an invoice ID, not a verdict.",
+    issue: "Export also needs Finance:Export:Folder, which is set only in the Dev settings. On UAT the git config also has the API switched off, so nothing posts there as the code reads.",
+    refs: ["OnsiteFinance.Infrastructure/BaseplanApi.cs:56-149, 214-248", "Azure/k8s/Uat/finance-configmap.yaml:39-41"] });
+  part("base", "smtp", { label: "SMTP2GO", sub: "outgoing email", layer: "base", pos: [11.0, Y.base, 0.4], shape: "mail", size: [1.1, 0.75, 0.7], ext: true,
+    info: "Sends the desk's email. The sender refuses to start unless every message is redirected to a test address, or real recipients are allowed in settings.",
+    refs: ["OnsiteFinance.Infrastructure/SmtpEmailSender.cs:14-51"] });
+  part("base", "blob", { label: "Blob storage", sub: "finance-storage", layer: "base", pos: [15.0, Y.base, 0.4], shape: "cloud", size: [1.5, 0.95, 1.0], ext: true,
+    info: "Holds each document's PDF, the raw emails, uploaded containers, and the filed statements and subhire PDFs. Old documents are moved to the Cold tier.",
+    names: "sources/{id}.pdf, arrivals/, mail/{ap|ar}/{date}/, finance/ap/Supplier Statements/, finance/ap/SubhireDocs/",
+    refs: ["OnsiteFinance.Infrastructure/BlobPageStore.cs:13-66", "OnsiteFinance.Application/SubhireFiling.cs:9, 92"] });
+
+  var TOWERS = [
+    { id: "tw_fin", c: "FinanceController", label: "Documents and review", x: -12.0, z: -1.9,
+      note: "48 endpoints for both sides: the queue, one document, its fields, Baseplan supplier and PO searches, Triage, merge, split, approval and export. The workspace in the route is ap or ar." },
+    { id: "tw_ar", c: "ArCashController", label: "Cash matching", x: -7.0, z: 1.0,
+      note: "Bank files, matching, claims, Lockbox and end of day. Loading a bank file by hand works only on Dev: the CommBank feed is not connected yet." },
+    { id: "tw_admin", c: "AdminController", label: "Admin", x: -1.5, z: -1.9,
+      note: "Settings, mailbox health, learning library, connections and token usage. Either side's Settings permission opens it; a setting shared by AP and AR needs both." }
+  ];
+  var TILE = { w: 1.3, d: 1.1, pitch: 0.046, h: 0.036 };
+  var STATIC_LINKS = [["reader", "office"], ["reader", "automation"], ["filer", "share"], ["access", "roles"]];
+
+  // ---------- The calls ----------
+  // Every route, action, rule and hop below was read from kofax-reviewed-rules @ a8f2b0e.
+  var C = {};
+  function bp(to, t, from) { return { k: "bp", to: to, t: t, from: from }; }
+  var W = "{workspace:regex(^(ap|ar)$)}";
+  var F = "/api/finance/";
+  var D = "/api/finance/documents/{id:long}";
+  var FE = "Web/fuse-angular/src/app/modules/admin/finance-desk/";
+
+  function reading(from) {
+    return [
+      out("ocr", "Reads the words and where they sit on each page", from),
+      out("decision", "Asks what kind of document this is", from),
+      rd("learning", "Looks up what the desk has learned about this supplier's layout"),
+      out("gpt", "Extracts the fields as structured data", from),
+      wr("docs", "Saves the document, its pages and every field read", { docs: "Open" }),
+      out("blob", "Saves the PDF as sources/{id}.pdf", from),
+      rd("bpsql", "Checks supplier, ABN, bank details, PO and earlier invoices in Baseplan"),
+      wr("docs", "Sets the queue state: clean, check, held or error", { docs: "In the queue" }),
+      wr("audit", "Records 'uploaded' and 'extracted', and each AI call with its tokens")
+    ];
+  }
+
+  C.mail = bg("Mail poller takes a supplier's email", "A new message in the AP inbox",
+    [rd("settings", "Is mail intake on for AP, and under today's limit?"),
+     out("mailbox", "Lists new messages in the inbox", "poller"),
+     wr("triage", "Records the message: taking", { triage: "Taking" }),
+     out("mailbox", "Downloads the whole message", "poller"),
+     out("blob", "Keeps the raw email under mail/ap/{date}/", "poller"),
+     nt("Unpacks the email: each PDF, image, zip or Office file becomes a part"),
+     out("office", "Converts a Word or Excel attachment to PDF", "reader")]
+    .concat(reading("reader"))
+    .concat([
+     nt("Automatic steps: subhire to Triage, statements filed, clean invoices approved straight through"),
+     qu("Queues a 'no PO' notice to the supplier when the PO check fails"),
+     wr("triage", "Records the message: added", { triage: "Added" }),
+     out("mailbox", "Moves the message to the Processed folder", "poller")]),
+    { a: "MailPoller.RoundAsync, MailIntakeService.TakeAsync, IntakeService.AddAsync, UploadService.UploadAsync",
+      n: "If the email holds no document, it goes to Triage instead. A failure leaves the message in the inbox and it is tried again, up to the attempt limit." });
+
+  C.mailTriage = bg("An email with no invoice goes to Triage", "A message with no readable document",
+    [nt("Classifies the email: not for Onsite, an auto-reply, a statement request or a question"),
+     wr("triage", "Adds a Triage item; a blocked sender is resolved at once", { triage: "Open" }),
+     qu("Queues a notice to the sender when the mail was unreadable, had no attachment or was too large"),
+     out("mailbox", "Moves the message to Inbox/Triage", "poller")],
+    { a: "MailIntakeService.NoDocumentAsync, TriageService.FromMailAsync" });
+
+  C.upload = api("POST", F + W + "/documents", "FinanceController.Upload", "perm:finance.ap.modify", "apDesk", FE + "desk-queue.component.ts:596 through desk-api.service.ts:114",
+    [rd("roles", "Does this person hold finance.ap.modify?"),
+     out("blob", "Keeps the file as it arrived, under arrivals/", "reader")]
+    .concat(reading("reader"))
+    .concat([nt("Automatic steps run, as for email: subhire, statement, split, straight-through"),
+     qu("Queues a 'no PO' notice to the supplier if the PO check fails and supplier emails are on")]),
+    { reply: "200 · added, same file, or appended, with the queue state",
+      n: "The same file a second time saves nothing. A file over 20 MB is refused." });
+
+  C.queue = api("GET", F + W + "/queue", "FinanceController.Queue", "perm:finance.ap.view", "apDesk", FE + "desk-queue.component.ts:533",
+    [rd("roles", "Does this person hold finance.ap.view?"),
+     nt("Wakes the queue refresher"),
+     rd("docs", "Reads every queue document of the side")],
+    { reply: "200 · the queue with each document's state and reason" });
+
+  C.open = api("GET", D, "FinanceController.Get", "perm:finance.ap.view", "apDesk", FE + "desk-review.store.ts:94",
+    [rd("roles", "May this person view this document's side?"),
+     rd("docs", "Reads the document, its fields and pages"),
+     rd("bpsql", "Reads the Baseplan facts the checks use"),
+     rd("audit", "Reads its history"),
+     rd("exports", "Reads any export and its attempts")],
+    { reply: "200 · the document with a row version", also: [D + "/words"] });
+
+  C.file = api("GET", D + "/file", "FinanceController.DocumentFile", "perm:finance.ap.view", "apDesk", FE + "desk-pdf.service.ts:69",
+    [rd("docs", "Finds the document"),
+     out("blob", "Reads sources/{id}.pdf")],
+    { reply: "200 · the PDF the viewer draws",
+      n: "The page-image route answers 404 for new uploads, which never store page images; the viewer draws from this PDF." });
+
+  C.field = api("POST", D + "/fields/{fieldId:long}", "FinanceController.FieldAction", "perm:finance.ap.modify", "apDesk", FE + "desk-review.store.ts:99",
+    [rd("roles", "May this person change this document?"),
+     nt("Refuses if someone else changed the document since it was opened"),
+     wr("docs", "Confirms, corrects or marks the field not applicable"),
+     wr("audit", "Records who changed what"),
+     rd("bpsql", "Reads Baseplan again"),
+     wr("docs", "Re-runs the checks and sets the queue state")],
+    { reply: "200 · the document" });
+
+  C.suppliers = api("GET", D + "/baseplan-suppliers", "FinanceController.SearchSuppliers", "perm:finance.ap.view", "apDesk", FE + "desk-ap-panel.component.ts:484",
+    [rd("bpsql", "Searches SupplierMaster with each supplier's detail")],
+    { reply: "200 · matching suppliers (empty if Baseplan cannot be reached)" });
+
+  C.pick = api("POST", D + "/baseplan-supplier", "FinanceController.PickSupplier", "perm:finance.ap.modify", "apDesk", FE + "desk-review.store.ts:103",
+    [rd("bpsql", "Reads the chosen supplier by code"),
+     wr("docs", "Sets the Baseplan supplier, who picked it and when"),
+     wr("audit", "Records the pick"),
+     wr("docs", "Re-runs the checks")],
+    { reply: "200 · the document" });
+
+  C.pos = api("GET", D + "/baseplan-pos", "FinanceController.SearchPos", "perm:finance.ap.modify", "apDesk", FE + "desk-ap-panel.component.ts:452",
+    [rd("bpsql", "Searches the supplier's purchase orders and what is already invoiced on them")],
+    { reply: "200 · matching POs", n: "Searching POs needs the modify permission, not view." });
+
+  C.approve = api("POST", D + "/review", "FinanceController.Review", "perm:finance.ap.modify", "apDesk", FE + "desk-review.store.ts:133",
+    [rd("roles", "May this person change this document?"),
+     rd("bpsql", "Re-checks against Baseplan; an error blocks approval"),
+     wr("docs", "Confirms the remaining fields and approves", { docs: "Approved" }),
+     wr("audit", "Records the approval"),
+     wr("learning", "Learns from what the reviewer corrected"),
+     nt("Wakes the queue refresher, which posts it to Baseplan when export on approval is on")],
+    { reply: "200 · the document",
+      n: "Reject needs a comment and can email the AP error address. Reopen is refused once the export has started." });
+
+  C.exportAuto = job("Queue refresher posts approved invoices", "The minute sweep, or a wake-up after approval",
+    [rd("docs", "Finds approved AP invoices waiting to post, oldest first, 20 at most"),
+     wr("exports", "Claims the export", { exports: "Claimed" }),
+     rd("bpsql", "Reads the supplier fresh: still active, same creditor, PO still found"),
+     out("blob", "Reads the PDF and writes it to the export folder Baseplan reads", "refresher"),
+     wr("exports", "Records the attempt: sent", { exports: "Sent" }),
+     bp("bprest", "Logs in, then creates the creditor invoice from the PDF", "refresher"),
+     wr("exports", "Created with Baseplan's invoice ID, or refused, or unknown if no answer", { exports: "Created" }),
+     wr("docs", "Sets the queue state: exported, or back to open when Baseplan refused it", { docs: "Exported" })],
+    { a: "QueueRefresher.ExportWaitingAsync, ExportService.SendWaitingAsync",
+      n: "After a 'no answer', the sweep pauses posting for two minutes. Export is automatic only when Finance:Baseplan:Api:ExportOnApprove is set; otherwise the reviewer presses Export." });
+
+  C.exportHand = api("POST", D + "/export", "FinanceController.Export", "perm:finance.ap.modify", "apDesk", FE + "desk-review.store.ts:137",
+    [rd("roles", "May this person change this document?"),
+     wr("exports", "Claims the export", { exports: "Claimed" }),
+     rd("bpsql", "Reads the supplier fresh and resolves the PO"),
+     out("blob", "Writes the PDF to the export folder"),
+     wr("exports", "Records the attempt: sent", { exports: "Sent" }),
+     bp("bprest", "Creates the creditor invoice from the PDF"),
+     wr("exports", "Created, refused or unknown", { exports: "Created" })],
+    { reply: "200 · the document with its export state", also: [D + "/export/again"] });
+
+  C.confirm = api("POST", D + "/export/confirm", "FinanceController.ConfirmExport", "perm:finance.ap.modify", "apDesk", FE + "desk-review.store.ts:149",
+    [bp("bprest", "Looks the invoice up by its Baseplan ID"),
+     nt("The creditor and invoice number must match what was sent"),
+     wr("exports", "Created", { exports: "Created" })],
+    { reply: "200 · the document" });
+
+  C.triageList = api("GET", F + W + "/triage", "FinanceController.Triage", "perm:finance.ap.view", "apDesk", FE + "desk-triage.component.ts:253",
+    [rd("triage", "Reads the newest 1,000 Triage items of the side")],
+    { reply: "200 · the Triage list", also: [F + W + "/triage/{id:long}"] });
+
+  C.triageReply = api("POST", F + W + "/triage/reply", "FinanceController.TriageReply", "perm:finance.ap.modify", "apDesk", FE + "desk-triage.component.ts:353",
+    [rd("triage", "Refuses addresses that take no replies; adds the always-cc list"),
+     out("smtp", "Sends the reply straight away, not through the outbox"),
+     wr("mailq", "Records the reply as sent"),
+     wr("triage", "The item waits for the sender", { triage: "Waiting" })],
+    { reply: "200 · who it went to (and whether it was redirected to the test address)",
+      n: "The email goes out before it is recorded. If saving the record fails, the reply was sent with no trace on the desk." });
+
+  C.subhire = api("POST", D + "/subhire", "FinanceController.MarkSubhire", "perm:finance.ap.modify", "apDesk", FE + "desk-review.store.ts:112",
+    [wr("triage", "Adds a subhire Triage item"),
+     wr("docs", "Rejects the queue document: Subhire, sent to Triage", { docs: "Rejected" }),
+     out("blob", "Files the PDF under finance/ap/SubhireDocs", "automation"),
+     qu("Queues a subhire alert to the AP error address"),
+     wr("triage", "Resolves the item when both worked")],
+    { reply: "200 · the document" });
+
+  C.filing = bg("Filing agent copies subhire PDFs to the share", "The minute timer",
+    [out("blob", "Lists blobs under finance/ap/SubhireDocs not yet copied", "filer"),
+     wr("share", "Writes each file to the Kofax share; never overwrites"),
+     out("blob", "Stamps the blob as copied, with the time", "filer")],
+    { src: "filer", a: "OnsiteFinance.FilingAgent: FilingWorker" });
+
+  C.outbox = job("Queue refresher retries waiting emails", "Every sweep",
+    [rd("mailq", "Finds emails due for another try"),
+     out("smtp", "Sends each one", "refresher"),
+     wr("mailq", "Sent, or the next try in 1, 5 or 15 minutes, then failed")],
+    { a: "OutboxService.SendDueAsync" });
+
+  C.remitRead = api("POST", F + W + "/documents", "FinanceController.Upload", "perm:finance.ar.modify", "arDesk", FE + "desk-queue.component.ts:596 (AR side)",
+    [rd("roles", "Does this person hold finance.ar.modify?"),
+     out("ocr", "Reads the words", "reader"),
+     out("gpt", "Extracts the payer and each invoice line", "reader"),
+     wr("docs", "Saves the document", { docs: "Open" }),
+     wr("remits", "Saves the payment and its lines; subtotal lines are set aside"),
+     rd("bpsql", "Looks up the customer and the invoices named"),
+     wr("docs", "Sets the queue state")],
+    { reply: "200 · added", n: "With 'approve clean remittances' on, a clean one is approved here with no person." });
+
+  C.addLine = api("POST", D + "/remittances/{remittanceId:long}/lines", "FinanceController.AddLine", "perm:finance.ar.modify", "arDesk", FE + "desk-ar-panel.component.ts:150",
+    [wr("remits", "Adds a line"),
+     wr("docs", "Adds its fields and re-runs the checks"),
+     wr("audit", "Records it")],
+    { reply: "200 · the document", also: [D + "/remittances/{remittanceId:long}/rows", D + "/lines/{lineId:long}/remove"] });
+
+  C.remitApprove = api("POST", D + "/review", "FinanceController.Review", "perm:finance.ar.modify", "arDesk", FE + "desk-ar-panel.component.ts:359",
+    [rd("bpsql", "Re-checks the customer's invoices"),
+     wr("docs", "Approves the remittance", { docs: "Approved" }),
+     wr("audit", "Records the approval"),
+     nt("Wakes the queue refresher, whose auto match picks it up")],
+    { reply: "200 · the document" });
+
+  C.bankFile = api("POST", F + "ar/bank-files", "ArCashController.LoadBankFile", "perm:finance.ar.modify", "arDesk", FE + "desk-remittance-matching.component.ts:507",
+    [rd("roles", "Does this person hold finance.ar.modify?"),
+     nt("Dev only: on other servers bank files are to come from the CommBank feed, not connected yet"),
+     rd("bank", "Has this exact file been loaded before?"),
+     nt("Parses the BAI2 file and checks its trailer totals"),
+     rd("bpsql", "Finds each payer's Baseplan customer by bank account"),
+     wr("bank", "Saves the file, then each new payment: open, fully outstanding", { bank: "Open" }),
+     nt("Runs auto matching straight away")],
+    { reply: "200 · how many payments were added and how many auto match paired",
+      also: [F + "ar/bank-files/simulate"],
+      n: "The file and its payments are saved in two steps with no transaction. If the second fails, the file stays 'loaded' with no payments and a reload is refused as a duplicate." });
+
+  C.autoMatch = job("Queue refresher runs auto matching", "The minute sweep",
+    [rd("docs", "Approved remittances not yet in matching become waiting", { docs: "Waiting" }),
+     rd("bank", "Reads open payments"),
+     rd("remits", "Reads each waiting remittance's lines"),
+     rd("bpsql", "Reads the customer's open invoices"),
+     rd("matches", "Skips anything someone holds a claim on"),
+     wr("matches", "Pairs one payment with one remittance (or a group) and allocates the money"),
+     wr("bank", "The payment: matched", { bank: "Matched" }),
+     wr("docs", "The remittance: matched and allocated, or left for a person", { docs: "Matched" }),
+     wr("audit", "Records each pairing")],
+    { a: "QueueRefresher.RunAsync, MatchingService.RunAutoAsync" });
+
+  C.matching = api("GET", F + "ar/matching", "ArCashController.Matching", "perm:finance.ar.view", "arDesk", FE + "desk-remittance-matching.component.ts:365",
+    [rd("docs", "Remittances waiting or left for a person"),
+     rd("bpsql", "The customers' invoices"),
+     rd("bank", "Open payments and the last bank files"),
+     rd("matches", "Recent matches and live claims"),
+     rd("lockbox", "What is already in a Lockbox file")],
+    { reply: "200 · everything Remittance Matching shows", n: "The page reloads this every minute." });
+
+  C.claim = api("POST", F + "ar/matching/claims", "ArCashController.Claim", "perm:finance.ar.modify", "arDesk", FE + "desk-match-claims.service.ts:113",
+    [wr("matches", "Holds the payment or remittance for this person for a short time")],
+    { reply: "200 · the claim, or 409 if someone else holds it", n: "The screen renews the claim every 30 seconds and lists claims every 15." });
+
+  C.match = api("POST", F + "ar/matching/match", "ArCashController.Match", "perm:finance.ar.modify", "arDesk", FE + "desk-matching-pad.component.ts:427",
+    [rd("matches", "Refuses if someone else holds a claim"),
+     rd("bpsql", "Checks the amounts against the customer's invoices"),
+     wr("matches", "Writes the match and the allocation"),
+     wr("bank", "The payment: matched", { bank: "Matched" }),
+     wr("docs", "The remittance: matched and allocated", { docs: "Matched" }),
+     wr("matches", "Drops this person's claims")],
+    { reply: "200 · the payment panel", also: [F + "ar/matching/try"] });
+
+  C.unmatch = api("POST", F + "ar/matching/{linkId:long}/unmatch", "ArCashController.Unmatch", "perm:finance.ar.modify", "arDesk", FE + "desk-remittance-matching.component.ts:486",
+    [nt("Needs a reason; refused once the match is in a Lockbox file"),
+     wr("bank", "The payment goes back to open", { bank: "Open" }),
+     wr("docs", "The remittance goes back to waiting", { docs: "Waiting" }),
+     wr("matches", "Deletes the match and its allocation"),
+     wr("audit", "Records the unmatch, so auto match will not pair them again")],
+    { reply: "200 · the overview" });
+
+  C.lockbox = api("POST", F + "ar/lockbox/write", "ArCashController.WriteLockbox", "perm:finance.ar.modify", "arDesk", FE + "desk-cash-export.component.ts:84",
+    [rd("docs", "Matched remittances not yet written"),
+     rd("matches", "Their matches and allocations"),
+     nt("Builds the 80-character Lockbox records; a main-account payment is refused"),
+     wr("lockbox", "Saves the file whole and one record per line"),
+     wr("docs", "Each remittance: exported", { docs: "Exported" }),
+     wr("lockbox", "Checks the file's totals and saves the result")],
+    { reply: "200 · the file's name and totals", also: [F + "ar/lockbox/plan"] });
+
+  C.eod = api("POST", F + "ar/eod/run", "ArCashController.RunEod", "perm:finance.ar.modify", "arDesk", FE + "desk-cash-export.component.ts:142",
+    [nt("Refused while any match still waits for a Lockbox file"),
+     rd("bank", "Payments with money still unallocated"),
+     wr("lockbox", "Writes the end-of-day file; unknown payers go to UNKN001P"),
+     wr("bank", "Each payment: end of day", { bank: "End of day" })],
+    { reply: "200 · the end-of-day file",
+      n: "End of day does not check claims, so it can take a payment someone is matching by hand." });
+
+  C.download = api("GET", F + "ar/lockbox-files/{id:long}", "ArCashController.DownloadLockbox", "perm:finance.ar.view", "arDesk", FE + "desk-cash-export.component.ts:8",
+    [rd("lockbox", "Reads the file's text")],
+    { reply: "200 · the .TXT file, saved by the browser" });
+
+  C.import = app("lockboxImport", "A person imports the Lockbox file into Baseplan",
+    [nt("Baseplan's LockBox_BOA import reads the downloaded file. This step is not in any repository here")],
+    { n: "Nothing in the repository sends the file to Baseplan; someone imports the download." });
+
+  C.settingsSave = api("PUT", F + "admin/agent-settings/{key}", "AdminController.Save", "perm:finance.ap.settings", "adminDesk", FE + "desk-admin-api.service.ts",
+    [rd("roles", "A setting shared by AP and AR needs both Settings permissions"),
+     rd("settings", "Reads the current value"),
+     wr("settings", "Saves the new value and keeps the old one as a version")],
+    { reply: "200 · the setting", also: [F + "admin/agent-settings/{key}/restore", F + "admin/agent-settings/{key}/reset"] });
+
+  C.mailHealth = api("GET", F + "admin/mailboxes/" + W, "AdminController.Mailbox", "perm:finance.ap.settings", "adminDesk", FE + "desk-admin-mailboxes.component.ts",
+    [rd("triage", "The mailbox's last round, errors and each message taken"),
+     rd("settings", "Whether intake is on and its limits")],
+    { reply: "200 · mailbox health", also: [F + "admin/mailboxes/" + W + "/failed/{id:long}/retry"] });
+
+  C.library = api("GET", F + "admin/library/" + W, "AdminController.Library", "perm:finance.ap.settings", "adminDesk", FE + "desk-admin-library.component.ts",
+    [rd("learning", "Learned supplier layouts and how each has performed")],
+    { reply: "200 · the learning library", also: [F + "admin/library/layouts/{id:long}/withdraw"] });
+
+  C.learnTest = job("Learning tester checks new learning", "Every 30 seconds",
+    [rd("learning", "Finds candidate layouts and prompt versions not yet tested"),
+     rd("docs", "Takes earlier reviewed documents"),
+     out("gpt", "Re-reads them with the candidate", "tester"),
+     wr("learning", "Records whether the candidate read better")],
+    { src: "tester", a: "LearningTester: LearningEvaluator.RunAsync, PromptEvaluator.RunAsync" });
+
+  // ---------- Walkthroughs ----------
+  var A = "OnsiteFinance/OnsiteFinance.Application/", I = "OnsiteFinance/OnsiteFinance.Infrastructure/", AP = "OnsiteFinance/OnsiteFinance.Api/";
+  var WALKS = [
+    { id: "family", name: "Everything at once", group: "Overview", badge: "live", live: true, steps: [],
+      title: "The finance desk at work",
+      intro: "Every actor of the finance desk working at once: mail arriving, reviewers approving, the timers posting and matching, cash going out in a Lockbox file. Open a walkthrough below to take one job a step at a time.",
+      text: "Each actor waits only for what the code makes it wait for: a reviewer needs a document in the queue, posting needs an approval, auto matching needs both an approved remittance and a bank payment, end of day needs the Lockbox file written first.",
+      foot: "What waits for what follows the code. How long things take is for show.",
+      facts: {
+        "ap.inQueue": ["A supplier invoice is read into the AP queue", "an invoice in the AP queue"],
+        "ap.approved": ["An AP invoice is approved", "an approved AP invoice"],
+        "triage.item": ["An email without an invoice lands in Triage", "something in Triage"],
+        "subhire.filed": ["A subhire invoice is filed to blob storage", "a subhire PDF in blob storage"],
+        "ar.remit": ["A remittance is read into the AR queue", "a remittance in the AR queue"],
+        "ar.approved": ["A remittance is approved", "an approved remittance"],
+        "ar.paid": ["A bank file brings in a payment", "a bank payment"],
+        "ar.matched": ["A payment is matched to a remittance", "a matched payment"],
+        "ar.lockbox": ["The Lockbox file is written", "the Lockbox file"]
+      },
+      tracks: [
+        { sys: "desk", name: "Mail poller", does: "Takes supplier email from the AP inbox",
+          acts: [dp(C.mail, [], ["ap.inQueue"]), dp(C.mailTriage, [], ["triage.item"])] },
+        { sys: "desk", name: "AP reviewer", does: "Opens, checks and approves invoices",
+          acts: [C.queue, dp(C.open, ["ap.inQueue"]), C.file, C.suppliers, C.pick, C.field, dp(C.approve, ["ap.inQueue"], ["ap.approved"]), dp(C.subhire, ["ap.inQueue"], ["subhire.filed"])] },
+        { sys: "desk", name: "Queue refresher (AP)", does: "Posts approved invoices to Baseplan, retries email", gap: 2600,
+          acts: [dp(C.exportAuto, ["ap.approved"]), C.outbox] },
+        { sys: "desk", name: "Triage clerk", does: "Answers email that holds no invoice",
+          acts: [dp(C.triageList, ["triage.item"]), C.triageReply] },
+        { sys: "filing", name: "Filing agent", does: "Copies subhire PDFs to the Kofax share", gap: 2600,
+          acts: [dp(C.filing, ["subhire.filed"])] },
+        { sys: "desk", name: "AR clerk", does: "Reads and approves remittances",
+          acts: [dp(C.remitRead, [], ["ar.remit"]), C.addLine, dp(C.remitApprove, ["ar.remit"], ["ar.approved"])] },
+        { sys: "desk", name: "Cash officer", does: "Loads the bank file, then writes Lockbox and end of day",
+          acts: [dp(C.bankFile, [], ["ar.paid"]), C.matching, dp(C.lockbox, ["ar.matched"], ["ar.lockbox"]), dp(C.eod, ["ar.lockbox"]), C.download] },
+        { sys: "desk", name: "Queue refresher (AR)", does: "Auto-matches payments to remittances", gap: 2600,
+          acts: [dp(C.autoMatch, ["ar.approved", "ar.paid"], ["ar.matched"])] },
+        { sys: "desk", name: "Baseplan import", does: "A person imports the Lockbox file",
+          acts: [dp(C.import, ["ar.lockbox"])] },
+        { sys: "desk", name: "Desk admin", does: "Watches mailboxes, tunes settings, reviews learning",
+          acts: [C.mailHealth, C.settingsSave, C.library] },
+        { sys: "desk", name: "Learning tester", does: "Tests new learning against earlier documents", gap: 3200,
+          acts: [C.learnTest] }
+      ] },
+
+    { id: "intake", name: "An invoice arrives", group: "Accounts Payable",
+      intro: "How a supplier's invoice becomes a document in the AP queue, by email or by upload, and what happens to email that holds no invoice.",
+      steps: [
+        { title: "The mail poller takes the email", acts: [C.mail],
+          text: "Every minute the poller lists new mail in the AP inbox, keeps the raw email, unpacks the attachments, reads each one with OCR, the classifier and GPT, checks it against Baseplan, and moves the message to Processed.",
+          refs: [AP + "MailPoller.cs:10-117", A + "MailIntake.cs:223-348", A + "IntakeService.cs:20-100", A + "UploadService.cs:52-267"],
+          aside: ["Mail intake is off by default.", " The poller stops at start-up when no mailbox is set, and each side is switched on in Settings › Mail intake."] },
+        { title: "Or a person uploads it", acts: [C.upload],
+          text: "Uploading on the desk runs the same reading pipeline and the same automatic steps. The same file twice saves nothing.",
+          refs: [AP + "FinanceController.cs:32-43", A + "IntakeService.cs:36-46"],
+          issue: "A desk upload can also email the supplier a 'no PO' notice, using the billing address from Baseplan, when supplier emails are on. Read from code; not tested." },
+        { title: "Mail with no invoice goes to Triage", acts: [C.mailTriage],
+          text: "Auto-replies, questions and unreadable mail become Triage items. Mail that is not for Onsite stays in the inbox; a notice goes back to the sender when the mail had no attachment or could not be read.",
+          refs: [A + "MailIntake.cs:351-373", A + "Triage.cs:320-411", A + "RejectNotices.cs:189-215"] }
+      ] },
+
+    { id: "review", name: "Review and approve", group: "Accounts Payable",
+      intro: "A reviewer takes an invoice from the queue, checks what was read, settles the Baseplan supplier and PO, and approves it.",
+      steps: [
+        { title: "Open the queue", acts: [C.queue],
+          text: "The queue lists every AP document with its state and the reason. Opening it also wakes the queue refresher.",
+          refs: [AP + "FinanceController.cs:15-18", A + "DocumentServices.cs:8-30"],
+          issue: "A GET wakes the refresher, so opening the queue can start posting to Baseplan, subhire moves and emails in the background." },
+        { title: "Open one invoice", acts: [C.open, C.file],
+          text: "The review page loads the document, its fields, history and export, and draws the PDF from blob storage beside the fields.",
+          refs: [A + "DocumentServices.cs:71-164"] },
+        { title: "Settle the supplier and the PO", acts: [C.suppliers, C.pick, C.pos],
+          text: "The reviewer searches Baseplan's suppliers and purchase orders and picks the right ones. Each pick re-runs the checks.",
+          refs: [A + "ReviewService.cs:77-262", I + "SqlBaseplanLookup.cs:54-360"],
+          aside: "If Baseplan cannot be reached, the searches come back empty rather than failing." },
+        { title: "Fix a field", acts: [C.field],
+          text: "Each field is confirmed, corrected or marked not applicable. Every change checks the row version, so two people cannot overwrite each other.",
+          refs: [A + "ReviewService.cs:174-220, 489-511"] },
+        { title: "Approve", acts: [C.approve],
+          text: "Approval re-checks against Baseplan, confirms the remaining fields, records what the reviewer corrected for learning, and wakes the refresher.",
+          refs: [A + "ReviewService.cs:353-474"] }
+      ] },
+
+    { id: "post", name: "Post to Baseplan", group: "Accounts Payable",
+      intro: "How an approved invoice becomes a creditor invoice in Baseplan.",
+      steps: [
+        { title: "Posted by the refresher", acts: [C.exportAuto],
+          text: "With export on approval on, the refresher claims each approved invoice, reads the supplier fresh, writes the PDF to the export folder and asks Baseplan's API to create the creditor invoice.",
+          refs: [AP + "QueueRefresher.cs:40-60", A + "ExportService.cs:187-300, 364-400", I + "BaseplanApi.cs:56-149"],
+          issue: "Only Baseplan's own checks stop the export with a clean state. A database or file error after the claim leaves the export 'claimed', and the desk then says 'being sent now' for good. Read from code; not tested." },
+        { title: "Or pressed by the reviewer", acts: [C.exportHand],
+          text: "With export on approval off, the reviewer presses Export. Send again uses the same key, so Baseplan can tell it is the same invoice.",
+          refs: [AP + "FinanceController.cs:306-320", A + "ExportService.cs:232-314"] },
+        { title: "Confirm an unknown answer", acts: [C.confirm],
+          text: "When Baseplan did not answer, the reviewer can look the invoice up by ID. A second Export looks for it in Baseplan first and sends it only if it is not there.",
+          refs: [A + "ExportService.cs:316-362"],
+          aside: ["Baseplan replies with an ID, not a verdict.", " It does not say whether it accepted the invoice; the desk reads that back."] }
+      ] },
+
+    { id: "triage", name: "Triage and subhire", group: "Accounts Payable",
+      intro: "Email that is not an invoice, subhire invoices, and the email the desk sends.",
+      steps: [
+        { title: "Work through Triage", acts: [C.triageList],
+          text: "Triage lists the newest thousand items of the side: auto-replies, questions, statements, subhire.",
+          refs: [A + "Triage.cs:508-528"] },
+        { title: "Reply to the sender", acts: [C.triageReply],
+          text: "A person writes a reply. It goes straight to SMTP2GO, then is recorded, and the item waits for the sender.",
+          refs: [AP + "FinanceController.cs:231-240", A + "Triage.cs:568-596", A + "Email.cs:50-78"],
+          issue: "A reply whose Triage reference does not parse skips the no-reply guards and is sent with no record. Any AP modifier can send one email from the AP address this way. Read from code; not tested." },
+        { title: "A subhire invoice", acts: [C.subhire],
+          text: "Marking an invoice as subhire takes it out of the queue into Triage, files the PDF in blob storage and alerts the AP error address. The refresher does the same for invoices read as subhire.",
+          refs: [A + "AutomationService.cs:82-130", A + "SubhireFiling.cs:9-119"] },
+        { title: "The filing agent copies it to the share", acts: [C.filing],
+          text: "On a server inside the network, the filing agent copies each new subhire PDF to the Kofax scan share and stamps the blob as copied.",
+          refs: ["OnsiteFinance/OnsiteFinance.FilingAgent/Program.cs:27-105"],
+          issue: "No deployment for the filing agent is in the repository; until it is installed, the PDFs stay in blob storage." },
+        { title: "Email waiting for another try", acts: [C.outbox],
+          text: "Notices and alerts that could not go at once are retried by the refresher after 1, 5 and 15 minutes.",
+          refs: [A + "Outbox.cs:39-118", AP + "QueueRefresher.cs:112"] }
+      ] },
+
+    { id: "cash", name: "Remittance to cash", group: "Accounts Receivable",
+      intro: "A customer's remittance is read and approved, the bank payment comes in, and the two are matched.",
+      steps: [
+        { title: "Read the remittance", acts: [C.remitRead],
+          text: "A remittance arrives like an invoice. Its payer and lines are read into a payment and its allocations, and the customer is found in Baseplan from what was read.",
+          refs: [A + "IntakeService.cs:22-23", A + "ReadMapper.cs:77-90", A + "Projector.cs:284-291"] },
+        { title: "Fix the lines and approve", acts: [C.addLine, C.remitApprove],
+          text: "The clerk adds, fills or removes lines, then approves. Approval does not match anything itself; it wakes the refresher.",
+          refs: [A + "ReviewService.cs:289-372"] },
+        { title: "Load the bank file", acts: [C.bankFile],
+          text: "A BAI2 bank file is checked against its trailer totals, each payment is tied to a Baseplan customer by bank account, and auto matching runs at once.",
+          refs: [AP + "ArCashController.cs:16-47", A + "BankFiles.cs:50-117", I + "Bai2Parser.cs:13-149"],
+          issue: "Loading a file by hand works on Dev only. The CommBank feed that is to bring bank files on UAT and production is not connected yet." },
+        { title: "Auto matching", acts: [C.autoMatch],
+          text: "Every minute the refresher pairs open payments with approved remittances, skipping anything a person is holding, and leaves the rest for a person.",
+          refs: [A + "MatchingService.cs:42-101", A + "MatchingGroups.cs:63-143"] },
+        { title: "Match by hand", acts: [C.matching, C.claim, C.match],
+          text: "On Remittance Matching a person claims a payment so no one else takes it, tries a pairing, and matches it.",
+          refs: [A + "MatchingOverview.cs:24-78", A + "MatchingClaims.cs:47-166", A + "MatchingGroups.cs:15-33"] },
+        { title: "Undo a match", acts: [C.unmatch],
+          text: "Unmatching needs a reason and puts both sides back. It is refused once the match is in a Lockbox file.",
+          refs: [A + "MatchingService.cs:188-220"] }
+      ] },
+
+    { id: "lockbox", name: "Lockbox and end of day", group: "Accounts Receivable",
+      intro: "How matched cash leaves the desk for Baseplan.",
+      steps: [
+        { title: "Write the Lockbox file", acts: [C.lockbox],
+          text: "Every matched remittance not yet written becomes Lockbox records in one file, kept whole in the database, and its totals are checked.",
+          refs: [A + "LockboxService.cs:28-83, 128-138", "OnsiteFinance/OnsiteFinance.Domain/LockboxFormat.cs:39-61"] },
+        { title: "End of day", acts: [C.eod],
+          text: "Money still unallocated goes into an end-of-day file, unknown payers to UNKN001P. It is refused while any match waits for a Lockbox file.",
+          refs: [A + "LockboxService.cs:85-120"],
+          issue: "End of day does not check claims and has no cut-off time, so it can take a payment someone is matching by hand." },
+        { title: "Download and import", acts: [C.download, C.import],
+          text: "The officer downloads the file and imports it into Baseplan's LockBox_BOA import. Nothing in the code sends it.",
+          refs: [AP + "ArCashController.cs:147-153", "OnsiteFinance/db-scripts/finance/038-ar-lockbox-and-eod.sql:6-7"] }
+      ] },
+
+    { id: "admin", name: "Running the desk", group: "Admin",
+      intro: "Mailbox health, settings and learning.",
+      steps: [
+        { title: "Mailbox health", acts: [C.mailHealth],
+          text: "The admin sees each mailbox's last round, its errors and each message taken, and can retry a failed one.",
+          refs: [AP + "AdminController.cs", A + "MailHealth.cs"] },
+        { title: "Change a setting", acts: [C.settingsSave],
+          text: "Every save keeps the old value as a version, so it can be restored. A setting shared by AP and AR needs both Settings permissions.",
+          refs: [A + "AgentSettings.cs", A + "Access.cs:91-105"] },
+        { title: "Learning", acts: [C.library, C.learnTest],
+          text: "The library shows what the desk has learned per supplier layout. The learning tester checks each candidate against earlier documents before it is used.",
+          refs: [A + "LibraryService.cs:28", AP + "LearningTester.cs:7-19"] }
+      ] }
+  ];
+
+  // ---------- Endpoint data: one list per system ----------
+  // The page carries one object: system id -> its controllers, each with its endpoints
+  var EP = [], EPALL = {};
+  try { EPALL = JSON.parse($("epdata").textContent); } catch (e) { EPALL = {}; }
+  SYSTEMS.forEach(function (S) { (EPALL[S.id] || []).forEach(function (r) { r.s = S.id; EP.push(r); }); });
+  // The first system is the default: a call or route with no system named belongs to it
+  var SYS0 = SYSTEMS.filter(function (S) { return !S.base; })[0].id;
+  var ASM_NAMES = META.modules || {};
+  // What one group of endpoints is called: a controller by default, a route file or a module in other stacks
+  var GROUP = META.group || ["controller", "controllers"];
+  var SYS_BY_ID = {};
+  SYSTEMS.forEach(function (S) { SYS_BY_ID[S.id] = S; });
+  function normRoute(r) { return String(r).toLowerCase().replace(/\{[^}]*\}|:[a-z_]\w*/g, "{}"); }
+  // A route's key across systems: the first system's routes stay bare, the others carry their system.
+  // Where one system has the same route under two verbs (GET and PUT /orders/{id}), the key carries the verb too.
+  function rk0(sys, route) { return (sys && sys !== SYS0 ? sys + ":" : "") + normRoute(route); }
+  var SHARED = {};
+  (function () { var first = {}; EP.forEach(function (c) { c.e.forEach(function (e) { var k = rk0(c.s, e[1]); if (first[k] && first[k] !== e[0]) SHARED[k] = true; first[k] = first[k] || e[0]; }); }); })();
+  function rk(sys, route, verb) { var k = rk0(sys, route); return SHARED[k] && verb ? k + "|" + verb : k; }
+  function sysOfKey(key) { var i = key.indexOf(":"); return i > 0 && key.charAt(0) !== "/" ? key.slice(0, i) : SYS0; }
+  var EP_INDEX = {};
+  EP.forEach(function (c) { c.e.forEach(function (e) { var k = rk0(c.s, e[1]) + "|" + e[0]; if (!EP_INDEX[k]) EP_INDEX[k] = { c: c, e: e }; var k2 = rk0(c.s, e[1]); if (!EP_INDEX[k2]) EP_INDEX[k2] = { c: c, e: e }; }); });
+  function findEndpoint(route, sys, verb) { return (verb && EP_INDEX[rk0(sys || SYS0, route) + "|" + verb]) || EP_INDEX[rk0(sys || SYS0, route)] || null; }
+  function ctlData(name, sys) { for (var i = 0; i < EP.length; i++) if (EP[i].c === name && EP[i].s === sys) return EP[i]; return null; }
+  TOWERS.forEach(function (t) { t.sys = t.sys || SYS0; t.data = ctlData(t.c, t.sys) || { c: t.c, b: "", e: [], s: t.sys }; });
+  var towerRoutes = {};
+  TOWERS.forEach(function (t) { t.data.e.forEach(function (e, i) { towerRoutes[rk(t.sys, e[1], e[0])] = { tower: t, idx: i }; }); });
+  SYSTEMS.forEach(function (S) {
+    var node = NODES["otherctl_" + S.id];
+    if (S.base) return;
+    var ctl = 0, eps = 0, tw = 0, inTowers = 0, byArea = {}, areas = [];
+    var towered = {};
+    TOWERS.forEach(function (t) { if (t.sys === S.id) { tw++; inTowers += t.data.e.length; towered[t.c] = true; } });
+    EP.forEach(function (c) {
+      if (c.s !== S.id || c.x) return;
+      ctl++; eps += c.e.length;
+      if (towered[c.c]) return;
+      if (!byArea[c.a]) { byArea[c.a] = [0, 0]; areas.push(c.a); }
+      byArea[c.a][0]++; byArea[c.a][1] += c.e.length;
+    });
+    S.counts = { ctl: ctl, eps: eps };
+    if (!node) return;
+    node.label = (ctl - tw) + " other " + (ctl - tw === 1 ? GROUP[0] : GROUP[1]);
+    node.short = node.label;
+    node.sub = (eps - inTowers) + " endpoints";
+    node.facts = areas.map(function (a) { return [ASM_NAMES[a] || a, byArea[a][0] + " " + (byArea[a][0] === 1 ? GROUP[0] : GROUP[1]) + ", " + byArea[a][1] + " endpoints"]; });
+  });
+
+  // ---------- Turning acts into hops ----------
+  var KIND_LABEL = { req: "REQUEST", check: "CHECK", run: "RUNS", read: "READ", write: "WRITE", bp: (META.kinds && META.kinds.bp) || "CALLS OUT", os: "CALLS OUT", queue: "QUEUE", consume: "QUEUE", note: "NOTE", tick: "TIMER", reply: "REPLY" };
+  var DUR = { req: [850, 650], check: [0, 950], run: [380, 650], read: [720, 850], write: [720, 950], bp: [950, 950], os: [950, 950], queue: [720, 850], consume: [720, 850], reply: [850, 650], note: [0, 1250], tick: [0, 950] };
+  function shortRoute(r) {
+    var s = r.split("/").filter(Boolean), i = s.length - 1, hasParam = false;
+    while (i > 0 && (s[i].charAt(0) === "{" || s[i].charAt(0) === ":")) { hasParam = true; i--; }
+    return "…/" + s[i] + (hasParam ? "/{…}" : "");
+  }
+  function permText(p) { return String(p).replace(/^(\d+) /, "$1 · "); }
+  // What a system's sign-in token is called at its gate: "Token" unless the system says otherwise (signIn: "Entra ID token")
+  function checkText(p, sys) {
+    var tok = (SYS_BY_ID[sys] && SYS_BY_ID[sys].signIn) || "Token";
+    if (p === "anon") return "No sign-in needed: the gate lets anyone through";
+    if (p === "key") return "API key checked; no sign-in";
+    if (p === "signed-in") return tok + " checked; any signed-in user may call it";
+    if (p === "svc") return "No sign-in rule; the action checks a service token itself";
+    if (String(p).indexOf("group:") === 0) return tok + " checked; the caller must be in the " + p.slice(6) + " group";
+    if (String(p).indexOf("perm:") === 0) return tok + " checked; permission " + p.slice(5);
+    return tok + " checked; permission " + permText(p);
+  }
+  // A trace item with k "call" is a call into another API: it crosses that API's gate, runs its endpoint,
+  // does that endpoint's own reads and writes, and replies to whoever called.
+  function expandTrace(items, here, hops) {
+    items.forEach(function (h) {
+      if (h.k === "call") {
+        var sys = h.sys || SYS0, key = rk(sys, h.r, h.m), t2 = "tile|" + key, g2 = "gate|" + key, from = h.from || here;
+        hops.push({ k: "os", from: from, to: g2, t: h.m + " " + shortRoute(h.r), gsys: sys });
+        hops.push({ k: "check", from: g2, to: g2, t: checkText(h.p, sys), bad: h.p === "anon", gsys: sys });
+        hops.push({ k: "run", from: g2, to: t2, t: SYS_BY_ID[sys].label + ": " + h.a.split(".").pop() + " runs", rkey: key });
+        expandTrace(h.trace || [], t2, hops);
+        hops.push({ k: "reply", from: t2, to: from, t: h.reply || "200 OK" });
+        return;
+      }
+      var f = h.from || here;
+      hops.push({ k: h.k, from: f, to: h.to || f, t: h.t, set: h.set });
+    });
+  }
+  function actHops(call) {
+    var hops = [], here, tile = null, gate, sys = call.sys || SYS0;
+    if (call.kind === "api") {
+      var key = rk(sys, call.r, call.m);
+      tile = "tile|" + key; gate = "gate|" + key;
+      hops.push({ k: "req", from: call.src, to: gate, t: call.m + " " + shortRoute(call.r), gsys: sys });
+      hops.push({ k: "check", from: gate, to: gate, t: checkText(call.p, sys), bad: call.p === "anon", gsys: sys });
+      hops.push({ k: "run", from: gate, to: tile, t: call.a.split(".").pop() + " runs", rkey: key });
+      here = tile;
+    } else if (call.kind === "job") {
+      here = call.src || "jobs"; hops.push({ k: "tick", from: here, to: here, t: call.tick });
+    } else if (call.kind === "bg") {
+      here = call.src || META.consumer || "consumers"; hops.push({ k: "consume", from: call.queue || META.queue || "queue", to: here, t: call.consume });
+    } else { here = call.src; }
+    var body = [], replyItem = null, after = [];
+    call.trace.forEach(function (h) { if (h.k === "reply" && !replyItem) replyItem = h; else if (replyItem) after.push(h); else body.push(h); });
+    expandTrace(body, here, hops);
+    if (replyItem) hops.push({ k: "reply", from: replyItem.from || tile || here, to: replyItem.to || call.src, t: replyItem.t || "200 OK" });
+    else if (call.kind === "api") hops.push({ k: "reply", from: tile, to: call.src, t: call.reply || "200 OK" });
+    expandTrace(after, here, hops);
+    return hops;
+  }
+  function flattenActs(acts) {
+    var out = [];
+    acts.forEach(function (act, ci) {
+      var call = act.call || act, hops = actHops(call);
+      var r = act.range || [0, hops.length - 1];
+      for (var j = r[0]; j <= r[1] && j < hops.length; j++) {
+        var h = hops[j], c = {};
+        Object.keys(h).forEach(function (k) { c[k] = h[k]; });
+        c.ci = ci; c.hi = j; c.first = j === r[0]; c.call = call;
+        out.push(c);
+      }
+    });
+    out.forEach(function (h, i) { h.n = i; h.total = out.length; h.calls = acts.length; });
+    return out;
+  }
+  function chipsFrom(hops, base) {
+    var c = base || {};
+    hops.forEach(function (h) { if (h.set) Object.keys(h.set).forEach(function (k) { c[k] = h.set[k]; }); });
+    return c;
+  }
+  function chipsBefore(w, idx) {
+    var c = {};
+    for (var i = 0; i < idx; i++) chipsFrom(flattenActs(w.steps[i].acts), c);
+    return c;
+  }
+  // Every known call, by system and route, so a clicked tile can show what it does.
+  // Calls into another API that sit inside a trace are registered too.
+  var KNOWN = {};
+  function registerKnown(call, tag) {
+    var key = rk(call.sys || SYS0, call.r, call.m);
+    if (!KNOWN[key]) KNOWN[key] = { call: call, where: [] };
+    if (KNOWN[key].where.indexOf(tag) < 0) KNOWN[key].where.push(tag);
+  }
+  function registerNested(items, callerRef, tag) {
+    (items || []).forEach(function (h) {
+      if (h.k !== "call") return;
+      registerKnown({ kind: "api", sys: h.sys || SYS0, m: h.m, r: h.r, a: h.a, p: h.p, src: h.from || callerRef, by: h.by, trace: h.trace || [], reply: h.reply, n: h.n }, tag);
+      registerNested(h.trace, "tile|" + rk(h.sys || SYS0, h.r, h.m), tag);
+    });
+  }
+  WALKS.forEach(function (w) { w.steps.forEach(function (s, si) { s.acts.forEach(function (act) {
+    var call = act.call || act, tag = w.name + ", step " + (si + 1);
+    if (call.kind === "api") registerKnown(call, tag);
+    registerNested(call.trace, call.kind === "api" ? "tile|" + rk(call.sys || SYS0, call.r, call.m) : call.src, tag);
+  }); }); });
+
+  // ---------- Sequencer: plays hops one after another ----------
+  var SEQ = { hops: [], i: -1, start: 0, f: 0, landed: false, done: true, paused: false, pausedAt: 0, speed: 1, custom: false, cur: null };
+  var hooks = { hopStart: function () {}, hopLand: function () {}, done: function () {} };
+  function seqStart(hops, custom) {
+    SEQ.hops = hops; SEQ.i = -1; SEQ.done = false; SEQ.paused = false; SEQ.custom = !!custom; SEQ.cur = null;
+    seqAdvance(performance.now());
+  }
+  function seqAdvance(now) {
+    SEQ.i++;
+    if (SEQ.i >= SEQ.hops.length) { SEQ.done = true; SEQ.cur = null; hooks.done(); return; }
+    SEQ.cur = SEQ.hops[SEQ.i]; SEQ.start = now; SEQ.f = 0; SEQ.landed = false;
+    hooks.hopStart(SEQ.cur);
+  }
+  function seqTick(now) {
+    requestAnimationFrame(seqTick);
+    if (SEQ.done || SEQ.paused || !SEQ.cur) return;
+    var h = SEQ.cur, d = DUR[h.k] || [700, 800];
+    var travel = (reduceMotion || h.from === h.to) ? 0 : d[0];
+    var elapsed = (now - SEQ.start) * SEQ.speed;
+    SEQ.f = travel ? Math.min(1, elapsed / travel) : 1;
+    if (SEQ.f >= 1 && !SEQ.landed) { SEQ.landed = true; hooks.hopLand(h); }
+    if (elapsed >= travel + d[1]) seqAdvance(now);
+  }
+  function seqPause() { if (!SEQ.done && !SEQ.paused) { SEQ.paused = true; SEQ.pausedAt = performance.now(); } }
+  function seqResume() { if (SEQ.paused) { SEQ.start += performance.now() - SEQ.pausedAt; SEQ.paused = false; } }
+
+  // ---------- Panel ----------
+  var walkIdx = 0, stepIdx = 0, playing = false, nextTimer = null, selected = null;
+  var scene3d = null, chipsNow = {};
+  function walk() { return WALKS[walkIdx]; }
+  function step() { return walk().steps[stepIdx]; }
+
+  function methodPill(m) {
+    var cls = { GET: "m-get", POST: "m-post", PUT: "m-put", DELETE: "m-delete", PATCH: "m-put" }[m] || "m-other";
+    return el("span", "m " + cls, m);
+  }
+  function permChip(p) {
+    if (!p) return null;
+    if (p === "anon") return el("span", "chip anon", "No sign-in");
+    if (p === "key") return el("span", "chip key", "API key, no sign-in");
+    if (p === "signed-in") return el("span", "chip", "Any signed-in user");
+    if (p === "svc") return el("span", "chip key", "Service token, checked in code");
+    if (String(p).indexOf("group:") === 0) return el("span", "chip perm", p.slice(6) + " group");
+    if (String(p).indexOf("perm:") === 0) return el("span", "chip perm", "Permission " + p.slice(5));
+    return el("span", "chip perm", "Permission " + permText(p));
+  }
+  function hopTarget(h) {
+    if (h.k === "read" || h.k === "write" || h.k === "bp" || h.k === "os" || h.k === "queue") {
+      var n = NODES[h.to]; return n ? n.label : "";
+    }
+    return "";
+  }
+  function hopLine(h) {
+    var li = el("li");
+    li.appendChild(el("span", "hk hk-" + h.k, KIND_LABEL[h.k] || h.k.toUpperCase()));
+    var t = el("span", "ht"), tg = hopTarget(h);
+    if (tg && (h.k === "read" || h.k === "write")) { t.appendChild(el("b", null, tg)); t.appendChild(document.createTextNode(" · " + h.t)); }
+    else t.textContent = h.t;
+    li.appendChild(t);
+    return li;
+  }
+  function actHead(call, onPlay) {
+    var head = el("div", "act-head");
+    if (call.kind === "api") {
+      head.appendChild(methodPill(call.m));
+      if (findEndpoint(call.r, call.sys, call.m)) {
+        var b = el("button", "route", call.r); b.type = "button"; b.title = "Show in the endpoint list";
+        b.addEventListener("click", function () { showInList(call.r, call.sys, call.m); });
+        head.appendChild(b);
+      } else head.appendChild(el("code", "route", call.r));
+    } else {
+      head.appendChild(el("span", "m m-other", call.kind === "job" ? "TIMER" : call.kind === "bg" ? "QUEUE" : "APP"));
+      head.appendChild(el("span", "act-title", call.title));
+    }
+    if (onPlay) {
+      var pb = el("button", "act-play", "Play"); pb.type = "button";
+      pb.addEventListener("click", onPlay);
+      head.appendChild(pb);
+    }
+    return head;
+  }
+  function renderAct(act, ci) {
+    var call = act.call || act, range = act.range, hops = actHops(call);
+    var box = el("div", "act"); box.id = "act-" + ci;
+    box.appendChild(actHead(call, ci == null ? null : function () { playAct(ci); }));
+    if (call.a) box.appendChild(el("div", "call-sub", call.a));
+    var chips = el("div", "chips");
+    if (call.kind === "api") chips.appendChild(el("span", "chip sys", SYS_BY_ID[call.sys || SYS0].label + " API"));
+    var pc = permChip(call.p); if (pc) chips.appendChild(pc);
+    if (call.by) chips.appendChild(el("span", "chip", call.by));
+    if (chips.childNodes.length) box.appendChild(chips);
+    var ol = el("ol", "hops");
+    hops.forEach(function (h, hi) {
+      var li = hopLine(h);
+      if (ci != null) li.id = "hop-" + ci + "-" + hi;
+      if (range && (hi < range[0] || hi > range[1])) li.className = "skip";
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    if (call.n) box.appendChild(el("div", "call-note", call.n));
+    return box;
+  }
+  function renderRefs(card, refs) {
+    if (!refs || !refs.length) return;
+    card.appendChild(el("div", "refs-label", "In the code"));
+    var ul = el("ul", "refs");
+    refs.forEach(function (r) { ul.appendChild(el("li", null, r)); });
+    card.appendChild(ul);
+  }
+
+  function renderTabs() {
+    var box = $("tabs"); box.textContent = "";
+    var last = null;
+    WALKS.forEach(function (w, i) {
+      if (w.group !== last) { box.appendChild(el("div", "tab-group", w.group)); last = w.group; }
+      var b = el("button", "tab", w.name);
+      b.type = "button"; b.id = "tab-" + w.id;
+      if (w.badge) b.appendChild(el("span", "new", w.badge));
+      b.setAttribute("aria-pressed", String(i === walkIdx));
+      b.addEventListener("click", function () { haltAuto(); walkIdx = i; stepIdx = 0; showStep(); });
+      box.appendChild(b);
+    });
+  }
+  function renderSteps() {
+    var ol = $("steps"); ol.textContent = "";
+    var live = isLive();
+    walk().steps.forEach(function (s, i) {
+      var li = el("li");
+      var b = el("button", "stepbtn" + (i < stepIdx ? " done" : ""));
+      b.type = "button"; b.id = "step-" + walk().id + "-" + i;
+      if (i === stepIdx) b.setAttribute("aria-current", "step");
+      b.appendChild(el("span", "n", String(i + 1)));
+      var tt = el("span", null, s.title);
+      if (s.tag) tt.appendChild(el("span", "mini", s.tag));
+      b.appendChild(tt);
+      var nApi = s.acts.filter(function (a) { return (a.call || a).kind === "api"; }).length;
+      b.appendChild(el("span", "cnt", nApi ? nApi + (nApi === 1 ? " call" : " calls") : "no call"));
+      b.addEventListener("click", function () { haltAuto(); stepIdx = i; showStep(); });
+      li.appendChild(b); ol.appendChild(li);
+    });
+    var wi = $("walkIntro"); wi.hidden = !walk().intro; wi.textContent = walk().intro || "";
+    $("pos").textContent = live ? (FAM.on ? (FAM.paused ? "Paused" : "Running") : "Stopped") : "Step " + (stepIdx + 1) + " of " + walk().steps.length;
+    $("prevBtn").hidden = live; $("nextBtn").hidden = live;
+    $("prevBtn").disabled = live || stepIdx === 0;
+    $("nextBtn").disabled = live || stepIdx === walk().steps.length - 1;
+    $("playBtn").textContent = live ? (FAM.on && !FAM.paused ? "Pause" : "Play") : (playing ? "Pause" : "Play");
+  }
+  function renderStepCard() {
+    var s = step(), card = $("stepCard");
+    card.textContent = "";
+    card.appendChild(el("div", "meta", walk().name + " · step " + (stepIdx + 1)));
+    card.appendChild(el("h3", null, s.title));
+    card.appendChild(el("p", null, s.text));
+    if (s.aside) {
+      var as = el("div", "aside");
+      if (typeof s.aside === "string") as.appendChild(document.createTextNode(s.aside));
+      else { as.appendChild(el("b", null, s.aside[0])); as.appendChild(document.createTextNode(s.aside[1])); }
+      card.appendChild(as);
+    }
+    var changed = chipsFrom(flattenActs(s.acts), {}), keys = Object.keys(changed);
+    if (keys.length) {
+      card.appendChild(el("div", "refs-label", "After this step"));
+      var st = el("div", "states");
+      keys.forEach(function (k) {
+        var a = el("div", "state"); a.appendChild(el("span", null, NODES[k].label)); a.appendChild(el("b", null, changed[k])); st.appendChild(a);
+      });
+      card.appendChild(st);
+    }
+    card.appendChild(el("div", "refs-label", "What happens, in order"));
+    var acts = el("div", "acts");
+    s.acts.forEach(function (act, ci) { acts.appendChild(renderAct(act, ci)); });
+    card.appendChild(acts);
+    if (s.issue) card.appendChild(el("div", "issue", s.issue));
+    renderRefs(card, s.refs);
+  }
+
+  // What reads or writes a table, across every walkthrough
+  function tableUsage(id) {
+    var reads = [], writes = [];
+    function scan(items, name) {
+      (items || []).forEach(function (h) {
+        if (h.k === "call") { scan(h.trace, h.m + " " + shortRoute(h.r)); return; }
+        if (h.to !== id) return;
+        var list = h.k === "write" ? writes : h.k === "read" ? reads : null;
+        if (list && list.indexOf(name) < 0) list.push(name);
+      });
+    }
+    Object.keys(C).forEach(function (key) {
+      var call = C[key];
+      scan(call.trace, call.kind === "api" ? call.m + " " + shortRoute(call.r) : call.title);
+    });
+    return { reads: reads, writes: writes };
+  }
+  function renderPart() {
+    var card = $("partCard"); card.textContent = "";
+    if (!selected) {
+      card.appendChild(el("div", "meta", "About this part"));
+      card.appendChild(el("p", "lede", "Click a block, a table or an endpoint tile in the model. A tile shows what its endpoint does and can play it."));
+      return;
+    }
+    if (selected.type === "ep") { renderEndpointPart(card, selected.route, selected.sys, selected.verb); return; }
+    if (selected.type === "tower") { renderTowerPart(card, selected.id); return; }
+    if (selected.type === "call") { card.appendChild(el("div", "meta", "About this call")); card.appendChild(renderAct(selected.call, null)); return; }
+    var n = NODES[selected.id];
+    card.appendChild(el("div", "meta", n.kind === "table" ? "About these tables" : "About this part"));
+    card.appendChild(el("h3", null, n.label + (n.sub ? " · " + n.sub : "")));
+    card.appendChild(el("p", null, n.info));
+    var facts = (n.facts || []).slice();
+    if (n.names) facts.unshift(["Tables", n.names]);
+    if (n.kind === "table") {
+      var u = tableUsage(selected.id);
+      if (u.writes.length) facts.push(["Written by", u.writes.join(", ")]);
+      if (u.reads.length) facts.push(["Read by", u.reads.join(", ")]);
+    }
+    if (facts.length) {
+      var dl = el("dl", "facts");
+      facts.forEach(function (f) { dl.appendChild(el("dt", null, f[0])); dl.appendChild(el("dd", null, f[1])); });
+      card.appendChild(dl);
+    }
+    if (n.table) {
+      card.appendChild(el("div", "refs-label", n.table.title));
+      var tw = el("div", "tbl-wrap"), t = el("table", "tbl"), th = el("thead"), tr = el("tr");
+      n.table.cols.forEach(function (c) { tr.appendChild(el("th", null, c)); });
+      th.appendChild(tr); t.appendChild(th);
+      var tb = el("tbody");
+      n.table.rows.forEach(function (r) {
+        var row = el("tr");
+        r.forEach(function (v, i) { var td = el("td"); if (i === 0) td.appendChild(el("code", null, String(v))); else td.textContent = String(v); row.appendChild(td); });
+        tb.appendChild(row);
+      });
+      t.appendChild(tb); tw.appendChild(t); card.appendChild(tw);
+    }
+    if (n.issue) card.appendChild(el("div", "issue", n.issue));
+    renderRefs(card, n.refs);
+  }
+  function renderTowerPart(card, id) {
+    var t = TOWERS.filter(function (x) { return x.id === id; })[0]; if (!t) return;
+    var counts = {}, anon = 0;
+    t.data.e.forEach(function (e) { counts[e[0]] = (counts[e[0]] || 0) + 1; if (e[3] === 1) anon++; });
+    card.appendChild(el("div", "meta", "About this " + GROUP[0] + " · " + SYS_BY_ID[t.sys].label));
+    card.appendChild(el("h3", null, t.c));
+    card.appendChild(el("p", null, "Each tile in this tower is one endpoint, bottom to top in source order. Click a tile to see what it does."));
+    var dl = el("dl", "facts");
+    [["System", SYS_BY_ID[t.sys].label], ["Base route", t.data.b || "(none)"], ["Endpoints", t.data.e.length + " (" + Object.keys(counts).map(function (k) { return counts[k] + " " + k; }).join(", ") + ")"], ["No sign-in", anon ? anon + (anon === 1 ? " endpoint" : " endpoints") : "None"]]
+      .forEach(function (f) { dl.appendChild(el("dt", null, f[0])); dl.appendChild(el("dd", null, f[1])); });
+    card.appendChild(dl);
+    if (t.note) card.appendChild(el("p", "call-note", t.note));
+    var used = t.data.e.filter(function (e) { return KNOWN[rk(t.sys, e[1], e[0])]; });
+    if (used.length) {
+      card.appendChild(el("div", "refs-label", "Traced in the walkthroughs"));
+      var list = el("div", "rowlist");
+      used.forEach(function (e) {
+        var k = KNOWN[rk(t.sys, e[1], e[0])], row = el("div", "rowitem");
+        row.appendChild(actHead(k.call, function () { playCall(k.call); }));
+        row.appendChild(el("div", "call-sub", k.where.join(" · ")));
+        list.appendChild(row);
+      });
+      card.appendChild(list);
+    }
+    var all = el("button", "btn", "Show all " + t.data.e.length + " in the endpoint list"); all.type = "button";
+    all.addEventListener("click", function () { showController(t.data); });
+    card.appendChild(all);
+  }
+  function renderEndpointPart(card, route, sys, verb) {
+    var f = findEndpoint(route, sys, verb), k = KNOWN[rk(sys || SYS0, route, verb || (f && f.e[0]))];
+    card.appendChild(el("div", "meta", "About this endpoint · " + SYS_BY_ID[sys || SYS0].label));
+    if (!f) { card.appendChild(el("p", "lede", "This endpoint is not in the list.")); return; }
+    card.appendChild(el("h3", null, f.e[2]));
+    if (k) {
+      card.appendChild(renderAct(k.call, null));
+      var pb = el("button", "btn primary", "Play this call in the model"); pb.type = "button";
+      pb.addEventListener("click", function () { playCall(k.call); });
+      card.appendChild(pb);
+      card.appendChild(el("div", "call-sub", "Used in: " + k.where.join(" · ")));
+    } else {
+      var head = el("div", "act-head");
+      head.appendChild(methodPill(f.e[0])); head.appendChild(el("code", "route", f.e[1]));
+      card.appendChild(head);
+      card.appendChild(el("div", "call-sub", f.c.c + "." + f.e[2]));
+      if (f.e[3] || f.e[4]) { var ch = el("div", "chips"); ch.appendChild(f.e[3] === 1 ? el("span", "chip anon", "No sign-in") : f.e[3] === 2 ? el("span", "chip key", "API key, no sign-in") : el("span", "chip perm", f.e[4])); card.appendChild(ch); }
+      card.appendChild(el("p", "lede", "No walkthrough traces this endpoint yet, so its reads and writes are not drawn."));
+    }
+    var b = el("button", "btn", "Show in the endpoint list"); b.type = "button";
+    b.addEventListener("click", function () { showInList(f.e[1], sys, f.e[0]); });
+    card.appendChild(b);
+  }
+  function select(sel) {
+    selected = sel; renderPart();
+    if (scene3d) scene3d.setSelected(sel);
+  }
+
+  // ---------- Narration strip and hop highlighting ----------
+  function narrate(h) {
+    var call = h.call, pill = $("narrPill"); pill.textContent = "";
+    if (call.kind === "api") { pill.appendChild(methodPill(call.m)); $("narrRoute").textContent = call.r; }
+    else { pill.appendChild(el("span", "m m-other", call.kind === "job" ? "TIMER" : call.kind === "bg" ? "QUEUE" : "APP")); $("narrRoute").textContent = call.title; }
+    $("narrN").textContent = SEQ.custom ? "" : (h.calls > 1 ? "Part " + (h.ci + 1) + " of " + h.calls : "");
+    var kd = $("narrKind"); kd.className = "hk hk-" + h.k; kd.textContent = KIND_LABEL[h.k] || "";
+    var tg = hopTarget(h);
+    $("narrText").textContent = (tg && (h.k === "read" || h.k === "write") ? tg + ": " : "") + h.t;
+    $("narrBar").style.width = Math.round(((h.n + 1) / h.total) * 100) + "%";
+  }
+  function markHop(h) {
+    var old = document.querySelectorAll("#stepCard .hops li.now, #stepCard .act.now");
+    for (var i = 0; i < old.length; i++) old[i].classList.remove("now");
+    if (!h || SEQ.custom) return;
+    var li = $("hop-" + h.ci + "-" + h.hi), act = $("act-" + h.ci);
+    if (li) li.classList.add("now");
+    if (act) act.classList.add("now");
+  }
+  hooks.hopStart = function (h) { narrate(h); markHop(h); if (scene3d) scene3d.hopStart(h); };
+  hooks.hopLand = function (h) {
+    if (h.set) Object.keys(h.set).forEach(function (k) { chipsNow[k] = h.set[k]; });
+    if (scene3d) scene3d.hopLand(h);
+  };
+  hooks.done = function () {
+    markHop(null);
+    if (scene3d) scene3d.seqDone();
+    var kd = $("narrKind"); kd.className = "hk hk-note"; kd.textContent = "DONE";
+    $("narrText").textContent = SEQ.custom ? (isLive() ? "Call finished. Play brings the live view back." : "Call finished. Replay step returns to the walkthrough.")
+      : (stepIdx < walk().steps.length - 1 ? "Step " + (stepIdx + 1) + " finished. Press Next, or Play to run on." : "Walkthrough finished.");
+    if (playing && !SEQ.custom) {
+      if (stepIdx < walk().steps.length - 1) nextTimer = setTimeout(function () { stepIdx++; showStep(); }, 900 / SEQ.speed);
+      else { playing = false; renderSteps(); }
+    }
+  };
+
+  function haltAuto() { playing = false; if (nextTimer) { clearTimeout(nextTimer); nextTimer = null; } }
+  function showStep(instant) {
+    if (nextTimer) { clearTimeout(nextTimer); nextTimer = null; }
+    if (isLive()) {
+      SEQ.done = true; SEQ.cur = null; playing = false;
+      if (scene3d) scene3d.seqDone();
+      famStart(); renderTabs(); renderSteps();
+      return;
+    }
+    if (FAM.on) famStop();
+    renderTabs(); renderSteps(); renderStepCard();
+    var hops = flattenActs(step().acts);
+    chipsNow = chipsBefore(walk(), stepIdx);
+    if (scene3d) scene3d.setContext(hops, chipsNow, instant === true);
+    seqStart(hops, false);
+  }
+  function playAct(ci) {
+    haltAuto(); renderSteps();
+    var hops = flattenActs(step().acts).filter(function (h) { return h.ci === ci; });
+    hops.forEach(function (h, i) { h.n = i; h.total = hops.length; });
+    if (scene3d) scene3d.setContext(flattenActs(step().acts), chipsNow);
+    seqStart(hops, false);
+  }
+  function playCall(call) {
+    haltAuto(); if (FAM.on) famStop(); renderSteps();
+    var hops = flattenActs([call]);
+    if (scene3d) scene3d.setContext(hops, chipsNow);
+    seqStart(hops, true);
+    try { $("stage").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" }); } catch (e) {}
+  }
+  $("playBtn").addEventListener("click", function () {
+    if (isLive()) { if (FAM.on) famToggle(); else showStep(); renderSteps(); return; }
+    if (playing) { playing = false; seqPause(); if (nextTimer) { clearTimeout(nextTimer); nextTimer = null; } renderSteps(); return; }
+    playing = true;
+    if (SEQ.paused) { seqResume(); renderSteps(); return; }
+    if (SEQ.done) {
+      if (SEQ.custom) { showStep(); return; }
+      stepIdx = stepIdx < walk().steps.length - 1 ? stepIdx + 1 : 0;
+      showStep(); return;
+    }
+    renderSteps();
+  });
+  $("prevBtn").addEventListener("click", function () { haltAuto(); if (stepIdx > 0) { stepIdx--; showStep(); } });
+  $("nextBtn").addEventListener("click", function () { haltAuto(); if (stepIdx < walk().steps.length - 1) { stepIdx++; showStep(); } });
+  $("replayBtn").addEventListener("click", function () { haltAuto(); showStep(); });
+  $("speedBtn").addEventListener("click", function () {
+    SEQ.speed = SEQ.speed === 1 ? 2 : SEQ.speed === 2 ? 0.5 : 1;
+    $("speedBtn").textContent = "Speed " + (SEQ.speed === 0.5 ? "0.5" : SEQ.speed) + "×";
+  });
+
+  // ---------- Whole family: every actor works at once ----------
+  // Each track is one actor (a person at a screen, a timer, a caller) working through its own calls in order.
+  // All tracks run side by side, each with its own packet in the model. A call that depends on something
+  // another actor does (its "needs") waits until that actor has done it (its "gives").
+  // When every actor has finished its list, the round ends and a new one starts from a clean state.
+  var FAM = { on: false, paused: false, pausedAt: 0, runners: [], log: [], played: 0, built: false, facts: {}, provider: {}, round: 0, restAt: 0, stuckAt: 0 };
+  function isLive() { return !!walk().live; }
+  function famBuild() {
+    FAM.provider = {};
+    FAM.runners = walk().tracks.map(function (tr, i) {
+      tr.acts.forEach(function (a) { (a.gives || []).forEach(function (f) { FAM.provider[f] = i; }); });
+      return { tr: tr, n: i, ai: 0, hops: null, i: -1, cur: null, call: null, f: 0, landed: false, start: 0, wakeAt: 0, off: false, fin: false, t3: scene3d ? scene3d.newTrack() : null };
+    });
+    FAM.built = true;
+  }
+  function famRound(now) {
+    FAM.facts = {}; FAM.round++; FAM.restAt = 0; FAM.stuckAt = 0; chipsNow = {};
+    FAM.runners.forEach(function (r, i) { r.ai = 0; r.cur = null; r.call = null; r.hops = null; r.fin = false; r.wakeAt = now + 400 + i * 500; if (r.t3) r.t3.reset(); });
+    if (scene3d) scene3d.setLive(true, chipsNow, FAM.round > 1);
+    FAM.runners.forEach(famRow);
+  }
+  function famStart() {
+    if (!FAM.built) famBuild();
+    FAM.on = true; FAM.paused = false; FAM.log = []; FAM.played = 0; FAM.round = 0;
+    famRound(performance.now());
+    renderFamily(); famNarr();
+  }
+  function famStop() {
+    FAM.on = false; FAM.paused = false;
+    FAM.runners.forEach(function (r) { r.cur = null; r.call = null; if (r.t3) r.t3.reset(); });
+    if (scene3d) scene3d.setLive(false);
+  }
+  function famToggle() {
+    var now = performance.now(), d;
+    if (!FAM.paused) { FAM.paused = true; FAM.pausedAt = now; return; }
+    d = now - FAM.pausedAt; FAM.paused = false;
+    FAM.runners.forEach(function (r) { r.start += d; r.wakeAt += d; });
+    if (FAM.restAt) FAM.restAt += d;
+    if (FAM.stuckAt) FAM.stuckAt += d;
+  }
+  // What an act is still waiting for: a need counts as met once given, or when the actor that gives it is switched off
+  function famMissing(act) {
+    return (act.needs || []).filter(function (f) {
+      var p = FAM.provider[f];
+      return !FAM.facts[f] && p != null && !FAM.runners[p].off;
+    });
+  }
+  function famCallName(call) { return call.kind === "api" ? call.m + " " + shortRoute(call.r) : call.title; }
+  function famLog(sys, text, call, kind) {
+    FAM.log.unshift({ sys: sys, text: text, call: call, kind: kind || "" });
+    if (FAM.log.length > 16) FAM.log.length = 16;
+    famLogRender(); famNarr();
+  }
+  function famBegin(r, now) {
+    var act = r.tr.acts[r.ai], call = act.call || act;
+    r.hops = flattenActs([act]); r.i = -1; r.call = call;
+    FAM.played++;
+    famLog(r.tr.sys, r.tr.name + ": " + famCallName(call), call);
+    famNext(r, now);
+    famRow(r);
+  }
+  function famNext(r, now) {
+    r.i++;
+    if (r.i >= r.hops.length) {
+      var act = r.tr.acts[r.ai], done = r.call;
+      r.cur = null; r.call = null; if (r.t3) r.t3.end(now);
+      (act.gives || []).forEach(function (f) {
+        FAM.facts[f] = true;
+        famLog(r.tr.sys, walk().facts[f][0], done, "ok");
+      });
+      r.ai++;
+      if (r.ai >= r.tr.acts.length) r.fin = true;
+      else r.wakeAt = now + (r.tr.gap || 1300) / SEQ.speed;
+      FAM.runners.forEach(famRow); return;
+    }
+    var h = r.hops[r.i];
+    r.cur = h; r.start = now; r.f = 0; r.landed = false;
+    if (h.k === "os" && h.gsys) famLog(h.gsys, SYS_BY_ID[h.gsys].label + " is called: " + h.t, r.call, "x");
+    else if (h.k === "bp" && NODES[h.to]) famLog(NODES[h.to].sys, NODES[h.to].label + " is called: " + h.t, r.call, "x");
+    if (r.t3) r.t3.start(h);
+  }
+  function famTick(now) {
+    if (!FAM.on || FAM.paused) return;
+    var busy = 0, left = 0, waiting = [];
+    FAM.runners.forEach(function (r) {
+      if (r.off || r.fin) return;
+      left++;
+      if (!r.cur) {
+        if (now < r.wakeAt) { busy++; return; }
+        if (famMissing(r.tr.acts[r.ai]).length) { waiting.push(r); return; }
+        famBegin(r, now); busy++; return;
+      }
+      busy++;
+      var h = r.cur, d = DUR[h.k] || [700, 800];
+      var travel = (reduceMotion || h.from === h.to) ? 0 : d[0];
+      var elapsed = (now - r.start) * SEQ.speed;
+      r.f = travel ? Math.min(1, elapsed / travel) : 1;
+      if (r.f >= 1 && !r.landed) {
+        r.landed = true;
+        if (h.set) Object.keys(h.set).forEach(function (k) { chipsNow[k] = h.set[k]; });
+        if (r.t3) r.t3.land(h);
+      }
+      if (elapsed >= travel + d[1] * 0.5) famNext(r, now);
+    });
+    if (!left) {
+      // Everyone has finished: rest a moment, then start a fresh round
+      if (!FAM.restAt) { FAM.restAt = now + 6000 / SEQ.speed; famLog("base", "Round " + FAM.round + " is complete. A new round starts in a moment.", null, "ok"); }
+      else if (now >= FAM.restAt) famRound(now);
+      return;
+    }
+    // Safety net: if nobody is moving and everyone left is waiting, let the first one go
+    if (!busy && waiting.length) {
+      if (!FAM.stuckAt) FAM.stuckAt = now + 3000;
+      else if (now >= FAM.stuckAt) { famMissing(waiting[0].tr.acts[waiting[0].ai]).forEach(function (f) { FAM.facts[f] = true; }); FAM.stuckAt = 0; }
+    } else FAM.stuckAt = 0;
+  }
+  function famLoop(now) { requestAnimationFrame(famLoop); famTick(now); }
+
+  function sysChip(sys) { return el("span", "chip sys s-" + sys, SYS_BY_ID[sys] ? SYS_BY_ID[sys].short || SYS_BY_ID[sys].label : sys); }
+  function famRow(r) {
+    var row = $("fam-row-" + r.n), now = $("fam-now-" + r.n); if (!row || !now) return;
+    var miss = !r.off && !r.fin && !r.call ? famMissing(r.tr.acts[r.ai]) : [];
+    row.classList.toggle("busy", !!r.call);
+    row.classList.toggle("wait", miss.length > 0);
+    now.textContent = r.off ? "switched off" : r.call ? famCallName(r.call) : r.fin ? "finished for this round"
+      : miss.length ? "waiting for " + miss.map(function (f) { return walk().facts[f][1]; }).join(", and ") : "about to start";
+    now.disabled = !r.call;
+  }
+  function famLogRender() {
+    var ol = $("famLog"); if (!ol) return;
+    ol.textContent = "";
+    FAM.log.forEach(function (e) {
+      var li = el("li", e.kind || null);
+      li.appendChild(sysChip(e.sys));
+      if (e.call) {
+        var b = el("button", null, e.text); b.type = "button"; b.title = "Show what this call does";
+        b.addEventListener("click", function () { select({ type: "call", call: e.call }); });
+        li.appendChild(b);
+      } else li.appendChild(el("span", null, e.text));
+      ol.appendChild(li);
+    });
+    var n = $("famCount"); if (n) n.textContent = "round " + FAM.round + " · " + FAM.played + (FAM.played === 1 ? " call played" : " calls played");
+  }
+  function famNarr() {
+    var pill = $("narrPill"); pill.textContent = ""; pill.appendChild(el("span", "m m-other", "LIVE"));
+    $("narrRoute").textContent = "Every system at work";
+    $("narrN").textContent = FAM.played ? "Round " + FAM.round + " · " + FAM.played + " calls" : "";
+    var top = FAM.log[0], kd = $("narrKind");
+    kd.className = "hk hk-note"; kd.textContent = !top ? "NOW" : top.kind === "x" ? "CROSSES" : top.kind === "ok" ? "DONE" : "NOW";
+    $("narrText").textContent = top ? top.text : "Starting: each actor begins as soon as what it depends on is ready.";
+    $("narrBar").style.width = "0%";
+  }
+  function renderFamily() {
+    var card = $("stepCard"), w = walk();
+    card.textContent = "";
+    card.appendChild(el("div", "meta", w.name + " · live"));
+    card.appendChild(el("h3", null, w.title));
+    card.appendChild(el("p", null, w.text));
+    card.appendChild(el("div", "refs-label", "Who is working"));
+    var box = el("div", "fam");
+    FAM.runners.forEach(function (r) {
+      var row = el("div", "fam-row"); row.id = "fam-row-" + r.n;
+      var cb = el("input"); cb.type = "checkbox"; cb.checked = !r.off; cb.id = "fam-on-" + r.n;
+      cb.setAttribute("aria-label", "Include " + r.tr.name);
+      cb.addEventListener("change", function () {
+        r.off = !cb.checked;
+        if (r.off) { r.cur = null; r.call = null; if (r.t3) r.t3.reset(); } else r.wakeAt = performance.now() + 300;
+        FAM.runners.forEach(famRow);
+      });
+      row.appendChild(cb);
+      var who = el("label", "fam-who"); who.htmlFor = cb.id;
+      who.appendChild(sysChip(r.tr.sys)); who.appendChild(document.createTextNode(r.tr.name));
+      row.appendChild(who);
+      var now = el("button", "fam-now"); now.type = "button"; now.id = "fam-now-" + r.n; now.title = "Show what this call does";
+      now.addEventListener("click", function () { if (r.call) select({ type: "call", call: r.call }); });
+      row.appendChild(now);
+      row.appendChild(el("div", "fam-does", r.tr.does));
+      box.appendChild(row);
+    });
+    card.appendChild(box);
+    var head = el("div", "refs-label", "What just happened ");
+    head.appendChild(el("span", "fam-count", "")).id = "famCount";
+    card.appendChild(head);
+    var ol = el("ol", "fam-log"); ol.id = "famLog"; card.appendChild(ol);
+    card.appendChild(el("p", "call-note", w.foot));
+    FAM.runners.forEach(famRow); famLogRender();
+  }
+
+  // ---------- Endpoint list ----------
+  var hitRoute = null;
+  function setupEndpointList() {
+    var sysSel = $("epSys");
+    SYSTEMS.forEach(function (S) {
+      if (!S.counts) return;
+      var o = el("option", null, S.label + " (" + S.counts.eps + " endpoints)"); o.value = S.id; sysSel.appendChild(o);
+    });
+    sysSel.value = SYS0;
+    fillModules();
+    $("epSearch").addEventListener("input", function () { hitRoute = null; renderEndpointList(); });
+    sysSel.addEventListener("change", function () { hitRoute = null; fillModules(); renderEndpointList(); });
+    $("epAsm").addEventListener("change", function () { hitRoute = null; renderEndpointList(); });
+    $("epAnon").addEventListener("change", function () { hitRoute = null; renderEndpointList(); });
+    renderEndpointList();
+  }
+  function fillModules() {
+    var sys = $("epSys").value, sel = $("epAsm"), total = 0, inApi = 0, anon = 0, keyed = 0, ctls = 0, seen = [];
+    sel.textContent = "";
+    var all = el("option", null, "All modules"); all.value = ""; sel.appendChild(all);
+    // Rows marked x are endpoints outside the API's own controllers (the web host, function apps): listed, but counted apart
+    EP.forEach(function (c) {
+      if (c.s !== sys) return;
+      total += c.e.length;
+      if (!c.x) { ctls++; inApi += c.e.length; c.e.forEach(function (e) { if (e[3] === 1) anon++; if (e[3] === 2) keyed++; }); }
+      if (seen.indexOf(c.a) < 0) seen.push(c.a);
+    });
+    seen.forEach(function (a) { var o = el("option", null, ASM_NAMES[a] ? ASM_NAMES[a] + " (" + a + ")" : a); o.value = a; sel.appendChild(o); });
+    sel.value = SYS_BY_ID[sys].defaultModule || "";
+    $("epIntro").textContent = SYS_BY_ID[sys].label + ": " + inApi + " endpoints in " + ctls + " " + (ctls === 1 ? GROUP[0] : GROUP[1])
+      + (total > inApi ? ", plus " + (total - inApi) + " outside the API's " + GROUP[1] : "") + ". Of the API's, " + anon
+      + (SYS_BY_ID[sys].openText || " have no sign-in rule in the code")
+      + (keyed ? ", and " + keyed + " take an API key in place of a sign-in" : "") + ". Click a route in a step, or a tile in the model, to find it here.";
+    $("epFoot").textContent = SYS_BY_ID[sys].epNote || "";
+  }
+  function renderEndpointList() {
+    var term = $("epSearch").value.trim().toLowerCase();
+    var sys = $("epSys").value, asm = $("epAsm").value, onlyAnon = $("epAnon").checked;
+    var box = $("epList"); box.textContent = "";
+    var shown = 0, groups = [];
+    EP.forEach(function (c) {
+      if (c.s !== sys) return;
+      if (asm && c.a !== asm) return;
+      var ctlHit = term && (c.c.toLowerCase().indexOf(term) >= 0 || c.b.toLowerCase().indexOf(term) >= 0);
+      var eps = c.e.filter(function (e) {
+        if (onlyAnon && e[3] !== 1) return false;
+        if (!term || ctlHit) return true;
+        return e[1].toLowerCase().indexOf(term) >= 0 || e[2].toLowerCase().indexOf(term) >= 0 || e[0].toLowerCase() === term;
+      });
+      if (eps.length) { groups.push({ c: c, eps: eps }); shown += eps.length; }
+    });
+    var openAll = (term || onlyAnon) && shown <= 60;
+    var lastAsm = null;
+    groups.forEach(function (g) {
+      if (!asm && g.c.a !== lastAsm) { box.appendChild(el("div", "ep-asm", ASM_NAMES[g.c.a] ? ASM_NAMES[g.c.a] + " · " + g.c.a : g.c.a)); lastAsm = g.c.a; }
+      var d = el("details", "ctl");
+      if (openAll || (hitRoute && g.eps.some(function (e) { return normRoute(e[1]) === normRoute(hitRoute); }))) d.open = true;
+      var sum = el("summary");
+      sum.appendChild(el("span", "ctl-name", g.c.c));
+      sum.appendChild(el("span", "ctl-n", g.eps.length + (g.eps.length === g.c.e.length ? "" : " of " + g.c.e.length)));
+      sum.appendChild(el("span", "ctl-base", g.c.b || "(no base route)"));
+      d.appendChild(sum);
+      var ul = el("ul", "eps");
+      g.eps.forEach(function (e) {
+        var li = el("li");
+        if (hitRoute && normRoute(e[1]) === normRoute(hitRoute) && (!hitVerb || hitVerb === e[0])) li.className = "hit";
+        li.appendChild(methodPill(e[0]));
+        var rel = g.c.b && e[1].indexOf(g.c.b + "/") === 0 ? e[1].slice(g.c.b.length) : e[1];
+        var code = el("code", "route", rel); code.title = e[1];
+        li.appendChild(code);
+        var act = el("span", "act-name", e[2]);
+        if (e[3] === 1) act.appendChild(el("span", "chip anon", "No sign-in"));
+        if (e[3] === 2) act.appendChild(el("span", "chip key", "API key"));
+        if (e[4]) act.appendChild(el("span", "chip", e[4]));
+        if (KNOWN[rk(sys, e[1], e[0])]) act.appendChild(el("span", "chip perm", "Traced"));
+        li.appendChild(act);
+        ul.appendChild(li);
+      });
+      d.appendChild(ul);
+      box.appendChild(d);
+    });
+    if (!groups.length) box.appendChild(el("div", "ep-empty", "No endpoint matches. Try part of a route, or pick All modules."));
+    $("epCount").textContent = "Showing " + shown + (shown === 1 ? " endpoint" : " endpoints") + " in " + groups.length + " " + (groups.length === 1 ? GROUP[0] : GROUP[1]);
+  }
+  function scrollToList(target) {
+    try { target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); } catch (e) { target.scrollIntoView(); }
+  }
+  var hitVerb = null;
+  function showInList(route, sys, verb) {
+    var f = findEndpoint(route, sys, verb); if (!f) return;
+    hitVerb = verb || null;
+    $("epSys").value = f.c.s; fillModules();
+    $("epAsm").value = f.c.a; $("epAnon").checked = false; $("epSearch").value = f.c.c;
+    hitRoute = route; renderEndpointList();
+    scrollToList(document.querySelector("#epList li.hit") || $("apiSection"));
+  }
+  function showController(c) {
+    $("epSys").value = c.s; fillModules();
+    $("epAsm").value = c.a; $("epAnon").checked = false; $("epSearch").value = c.c;
+    hitRoute = null; renderEndpointList();
+    var d = document.querySelector("#epList details"); if (d) d.open = true;
+    scrollToList($("apiSection"));
+  }
+
+  // ---------- 3D model ----------
+  function tok(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888"; }
+
+  function build3D() {
+    var stage = $("stage");
+    var T = window.THREE;
+    if (!T || !T.OrbitControls || !T.CSS2DRenderer) throw new Error("three not loaded");
+
+    var renderer = new T.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    stage.insertBefore(renderer.domElement, stage.firstChild);
+    var labelRenderer = new T.CSS2DRenderer();
+    labelRenderer.domElement.style.position = "absolute";
+    labelRenderer.domElement.style.top = "0";
+    labelRenderer.domElement.style.left = "0";
+    labelRenderer.domElement.style.pointerEvents = "none";
+    stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+    var scene = new T.Scene();
+    var camera = new T.PerspectiveCamera(38, 1, 0.1, 500);
+    var DIR = new T.Vector3(0, 13.8, 28.6).normalize();
+    var controls = new T.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.08;
+    controls.minDistance = 8; controls.maxDistance = 170;
+    controls.maxPolarAngle = Math.PI * 0.49;
+
+    scene.add(new T.AmbientLight(0xffffff, 0.72));
+    var sun = new T.DirectionalLight(0xffffff, 0.55); sun.position.set(-8, 20, 12); scene.add(sun);
+
+    // One zone per system, all with the same shelves at the same heights, standing on one shared base
+    var slabs = [], zoneLabels = {};
+    SYSTEMS.forEach(function (S) {
+      var w = S.x1 - S.x0, cx = (S.x0 + S.x1) / 2;
+      S.layers.forEach(function (layer) {
+        var m = new T.Mesh(new T.BoxGeometry(w, 0.08, ZONE_DEPTH), new T.MeshStandardMaterial({ transparent: true, opacity: S.base ? 0.2 : 0.14, roughness: 0.9 }));
+        m.position.set(cx, Y[layer] - 0.04, 0);
+        m.userData.layer = layer; m.userData.ext = !!S.ext;
+        scene.add(m); slabs.push(m);
+        var e = new T.LineSegments(new T.EdgesGeometry(m.geometry), new T.LineBasicMaterial({ transparent: true, opacity: 0.5 }));
+        e.position.copy(m.position); e.userData.layer = layer; e.userData.ext = !!S.ext; scene.add(e); slabs.push(e);
+      });
+      var zl = el("div", "zlabel" + (S.base ? " base" : ""), S.label);
+      var zo = new T.CSS2DObject(zl);
+      if (S.base) zo.position.set(S.x0 + 4.2, Y.base + 0.5, ZONE_DEPTH / 2 + 0.2);
+      else zo.position.set(S.x0 + 1.4, Y[S.layers[S.layers.length - 1]] + 2.6, -ZONE_DEPTH / 2);
+      scene.add(zo);
+      zoneLabels[S.id] = zl;
+    });
+    (META.layers || [["data", "Tables"], ["services", "APIs and services"], ["screens", "Screens people use"]]).forEach(function (L) {
+      var lo = new T.CSS2DObject(el("div", "llabel", L[1])); lo.position.set(SYSTEMS[0].x0 - 0.5, Y[L[0]] + 0.3, 3.2); scene.add(lo);
+    });
+
+    // ---- Parts: each one is a small model of what it stands for ----
+    var meshes = [], parts = {}, spinners = [], movers = [];
+    function buildPart(id) {
+      var n = NODES[id], s = n.size, g = new T.Group(), mats = [], outlines = [], h = s[1];
+      function add(geo, role, x, y, z, opts) {
+        opts = opts || {};
+        var m = new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05, transparent: true, opacity: 1, emissiveIntensity: 0 });
+        m.userData = { role: role, k: opts.k || 1 };
+        var mesh = new T.Mesh(geo, m);
+        mesh.position.set(x || 0, y || 0, z || 0);
+        if (opts.rx) mesh.rotation.x = opts.rx;
+        if (opts.rz) mesh.rotation.z = opts.rz;
+        if (opts.ry) mesh.rotation.y = opts.ry;
+        if (opts.sy) mesh.scale.y = opts.sy;
+        mesh.userData.id = id;
+        (opts.parent || g).add(mesh); mats.push(m); meshes.push(mesh);
+        if (opts.edge !== false && role === "body") {
+          var o = new T.LineSegments(new T.EdgesGeometry(geo, 30), new T.LineBasicMaterial({ transparent: true, opacity: 0.6 }));
+          mesh.add(o); outlines.push(o);
+        }
+        return mesh;
+      }
+      function person(dx, dz) {
+        add(new T.CylinderGeometry(0.12, 0.2, 0.62, 12), "person", dx, 0.31, dz, { edge: false });
+        add(new T.SphereGeometry(0.15, 14, 10), "person", dx, 0.8, dz, { edge: false });
+      }
+      var shape = n.shape || "box", w = s[0], d = s[2] || s[0];
+      if (shape === "db" || shape === "view") {
+        var k = shape === "view" ? 0.42 : 1, r = w / 2;
+        add(new T.CylinderGeometry(r, r, h, 36), "body", 0, h / 2, 0, { k: k });
+        add(new T.CylinderGeometry(r * 1.015, r * 1.015, 0.035, 36), "line", 0, h * 0.36, 0, { k: k });
+        add(new T.CylinderGeometry(r * 1.015, r * 1.015, 0.035, 36), "line", 0, h * 0.72, 0, { k: k });
+      } else if (shape === "phone") {
+        var ph = new T.Group(); ph.rotation.x = -0.22; ph.position.y = 0.04; g.add(ph);
+        add(new T.BoxGeometry(0.62, 1.22, 0.09), "body", 0, 0.61, 0, { parent: ph });
+        add(new T.BoxGeometry(0.52, 1.0, 0.02), "screen", 0, 0.64, 0.05, { parent: ph });
+        add(new T.BoxGeometry(0.16, 0.025, 0.02), "line", 0, 0.1, 0.052, { parent: ph });
+        h = 1.25; person(0.72, 0.15);
+      } else if (shape === "monitor") {
+        var sh = h;
+        add(new T.BoxGeometry(w * 0.42, 0.06, 0.5), "body", 0, 0.03, 0);
+        add(new T.BoxGeometry(0.16, 0.42, 0.1), "body", 0, 0.24, 0, { edge: false });
+        add(new T.BoxGeometry(w, sh, 0.1), "body", 0, 0.45 + sh / 2, 0);
+        add(new T.BoxGeometry(w - 0.16, sh - 0.16, 0.02), "screen", 0, 0.45 + sh / 2, 0.06);
+        h = 0.45 + sh; person(w / 2 + 0.42, 0.25);
+      } else if (shape === "clock") {
+        add(new T.BoxGeometry(0.7, 0.12, 0.45), "body", 0, 0.06, 0);
+        add(new T.CylinderGeometry(0.5, 0.5, 0.14, 32), "body", 0, 0.62, 0, { rx: Math.PI / 2 });
+        add(new T.CylinderGeometry(0.41, 0.41, 0.02, 32), "screen", 0, 0.62, 0.075, { rx: Math.PI / 2 });
+        var hp = new T.Group(); hp.position.set(0, 0.62, 0.1); g.add(hp);
+        add(new T.BoxGeometry(0.045, 0.34, 0.02), "dark", 0, 0.17, 0, { parent: hp });
+        var hp2 = new T.Group(); hp2.position.set(0, 0.62, 0.1); hp2.rotation.z = -1.9; g.add(hp2);
+        add(new T.BoxGeometry(0.06, 0.22, 0.02), "dark", 0, 0.11, 0, { parent: hp2 });
+        spinners.push({ o: hp, rate: -1.6 }); spinners.push({ o: hp2, rate: -0.133 });
+        h = 1.14;
+      } else if (shape === "conveyor") {
+        add(new T.BoxGeometry(w, 0.1, d * 0.7), "body", 0, 0.3, 0);
+        add(new T.BoxGeometry(0.1, 0.26, d * 0.6), "body", -w / 2 + 0.2, 0.13, 0, { edge: false });
+        add(new T.BoxGeometry(0.1, 0.26, d * 0.6), "body", w / 2 - 0.2, 0.13, 0, { edge: false });
+        for (var ci = 0; ci < 3; ci++) {
+          var cr = add(new T.BoxGeometry(0.24, 0.2, 0.26), "accent", -w / 2 + 0.25 + ci * (w - 0.5) / 3, 0.45, 0, { edge: false });
+          movers.push({ o: cr, a: -w / 2 + 0.2, b: w / 2 - 0.2, rate: 0.28 });
+        }
+        h = 0.6;
+      } else if (shape === "workers") {
+        for (var wi = 0; wi < 3; wi++) add(new T.CylinderGeometry(0.3, 0.3, h * (0.7 + wi * 0.15), 6), "body", (wi - 1) * (w / 3), h * (0.7 + wi * 0.15) / 2, 0);
+      } else if (shape === "hex") {
+        add(new T.CylinderGeometry(w / 2, w / 2, h, 6), "body", 0, h / 2, 0);
+      } else if (shape === "cloud") {
+        add(new T.SphereGeometry(0.46, 18, 12), "body", 0, 0.42, 0, { sy: 0.82, edge: false });
+        add(new T.SphereGeometry(0.33, 16, 10), "body", -0.48, 0.32, 0.02, { sy: 0.82, edge: false });
+        add(new T.SphereGeometry(0.36, 16, 10), "body", 0.48, 0.34, 0, { sy: 0.82, edge: false });
+        add(new T.SphereGeometry(0.3, 16, 10), "body", 0.14, 0.66, -0.02, { sy: 0.82, edge: false });
+        h = 0.95;
+      } else if (shape === "arch") {
+        add(new T.BoxGeometry(0.34, 1.05, d), "body", -w / 2 + 0.17, 0.525, 0);
+        add(new T.BoxGeometry(0.34, 1.05, d), "body", w / 2 - 0.17, 0.525, 0);
+        add(new T.BoxGeometry(w + 0.2, 0.3, d + 0.12), "body", 0, 1.2, 0);
+        add(new T.BoxGeometry(w - 0.68, 1.05, 0.04), "screen", 0, 0.525, 0, { k: 0.55 });
+        h = 1.35;
+      } else if (shape === "bridge") {
+        add(new T.BoxGeometry(w, 0.12, d), "body", 0, 0.82, 0);
+        add(new T.BoxGeometry(0.2, 0.82, d * 0.8), "body", -w * 0.4, 0.41, 0, { edge: false });
+        add(new T.BoxGeometry(0.2, 0.82, d * 0.8), "body", w * 0.4, 0.41, 0, { edge: false });
+        add(new T.TorusGeometry(w * 0.3, 0.06, 8, 20, Math.PI), "line", 0, 0.14, d * 0.36, { edge: false });
+        add(new T.TorusGeometry(w * 0.3, 0.06, 8, 20, Math.PI), "line", 0, 0.14, -d * 0.36, { edge: false });
+        h = 0.9;
+      } else if (shape === "badge") {
+        add(new T.BoxGeometry(0.7, 0.1, 0.4), "body", 0, 0.05, 0);
+        add(new T.CylinderGeometry(0.52, 0.52, 0.14, 6), "body", 0, 0.66, 0, { rx: Math.PI / 2 });
+        add(new T.TorusGeometry(0.17, 0.05, 8, 18), "accent", 0, 0.74, 0.09, { edge: false });
+        add(new T.BoxGeometry(0.07, 0.24, 0.05), "accent", 0, 0.5, 0.09, { edge: false });
+        h = 1.2;
+      } else if (shape === "key") {
+        add(new T.BoxGeometry(w, 0.08, d), "body", 0, 0.04, 0);
+        add(new T.TorusGeometry(0.2, 0.065, 8, 18), "accent", -0.24, 0.45, 0, { edge: false });
+        add(new T.BoxGeometry(0.52, 0.08, 0.08), "accent", 0.2, 0.45, 0, { edge: false });
+        add(new T.BoxGeometry(0.07, 0.15, 0.08), "accent", 0.3, 0.36, 0, { edge: false });
+        add(new T.BoxGeometry(0.07, 0.15, 0.08), "accent", 0.42, 0.36, 0, { edge: false });
+        h = 0.72;
+      } else if (shape === "bot") {
+        add(new T.BoxGeometry(0.7, 0.5, 0.5), "body", 0, 0.25, 0);
+        add(new T.BoxGeometry(0.48, 0.36, 0.42), "body", 0, 0.7, 0);
+        add(new T.SphereGeometry(0.05, 10, 8), "accent", -0.11, 0.73, 0.22, { edge: false });
+        add(new T.SphereGeometry(0.05, 10, 8), "accent", 0.11, 0.73, 0.22, { edge: false });
+        add(new T.CylinderGeometry(0.018, 0.018, 0.2, 6), "dark", 0, 0.98, 0, { edge: false });
+        add(new T.SphereGeometry(0.05, 10, 8), "accent", 0, 1.1, 0, { edge: false });
+        h = 1.16;
+      } else if (shape === "docs") {
+        for (var di = 0; di < 4; di++) add(new T.BoxGeometry(w, 0.07, d), di % 2 ? "screen" : "body", (di % 2) * 0.06, 0.04 + di * 0.085, (di % 2) * -0.05, { ry: di * 0.07 });
+        h = 0.4;
+      } else if (shape === "mail") {
+        add(new T.BoxGeometry(w, 0.08, d), "body", 0, 0.04, 0);
+        var mg = new T.Group(); mg.position.y = 0.1; mg.rotation.x = -0.35; g.add(mg);
+        add(new T.BoxGeometry(0.9, 0.58, 0.06), "screen", 0, 0.33, 0, { parent: mg });
+        add(new T.BoxGeometry(0.52, 0.035, 0.02), "dark", -0.22, 0.47, 0.04, { parent: mg, rz: -0.5 });
+        add(new T.BoxGeometry(0.52, 0.035, 0.02), "dark", 0.22, 0.47, 0.04, { parent: mg, rz: 0.5 });
+        h = 0.75;
+      } else {
+        add(new T.BoxGeometry(w, h, d), "body", 0, h / 2, 0);
+      }
+      g.position.set(n.pos[0], n.pos[1] + 0.02, n.pos[2]);
+      scene.add(g);
+      var lab = el("div", "nlabel");
+      lab.appendChild(document.createTextNode(n.short || n.label));
+      if (n.sub && !n.short) lab.appendChild(el("small", null, n.sub));
+      var st = el("span", "st"); lab.appendChild(st);
+      lab.addEventListener("click", function (ev) { ev.stopPropagation(); select({ type: "node", id: id }); });
+      var lo = new T.CSS2DObject(lab); lo.position.set(0, h + 0.5, 0); g.add(lo);
+      var c = new T.Vector3(n.pos[0], n.pos[1] + h / 2 + 0.02, n.pos[2]);
+      var top = n.kind === "table" || n.other;
+      parts[id] = { group: g, mats: mats, outlines: outlines, label: lab, st: st, center: c, anchor: top ? new T.Vector3(n.pos[0], n.pos[1] + h + 0.14, n.pos[2]) : c.clone(), flash: null, liveUntil: 0, wasLive: false };
+    }
+    Object.keys(NODES).forEach(buildPart);
+
+    // Controller towers: one tile per endpoint, coloured by HTTP method
+    var tiles = [], tileByKey = {}, towerLabels = {}, towerLive = {};
+    var tileGeo = new T.BoxGeometry(TILE.w, TILE.h, TILE.d);
+    TOWERS.forEach(function (t) {
+      t.data.e.forEach(function (e, i) {
+        var mat = new T.MeshStandardMaterial({ roughness: 0.6, transparent: true, opacity: 1, emissiveIntensity: 0 });
+        var m = new T.Mesh(tileGeo, mat);
+        var y = Y.services + 0.03 + i * TILE.pitch + TILE.h / 2, baseZ = t.z + (e[3] === 1 ? 0.16 : 0);
+        var key = rk(t.sys, e[1], e[0]);
+        m.position.set(t.x, y, baseZ);
+        m.userData = { tile: true, tower: t.id, sys: t.sys, key: key, e: e, baseZ: baseZ, flash: null };
+        scene.add(m); tiles.push(m);
+        if (!tileByKey[key]) tileByKey[key] = { mesh: m, tower: t.id, front: new T.Vector3(t.x, y, t.z + TILE.d / 2 + 0.42) };
+      });
+      var top = Y.services + 0.03 + t.data.e.length * TILE.pitch;
+      var lab = el("div", "nlabel");
+      lab.appendChild(document.createTextNode(t.label));
+      lab.title = t.c + ", " + t.data.e.length + (t.data.e.length === 1 ? " endpoint" : " endpoints");
+      lab.addEventListener("click", function (ev) { ev.stopPropagation(); select({ type: "tower", id: t.id }); });
+      var lo = new T.CSS2DObject(lab); lo.position.set(t.x, top + 0.55, t.z); scene.add(lo);
+      towerLabels[t.id] = lab; towerLive[t.id] = { until: 0, was: false };
+    });
+
+    // A gate per API: every request crosses it before it reaches a controller
+    var gates = {};
+    SYSTEMS.forEach(function (S) {
+      if (!S.gate) return;
+      var g = S.gate;
+      var geo = new T.BufferGeometry().setFromPoints([new T.Vector3(g[0], GATE_Y, g[2]), new T.Vector3(g[1], GATE_Y, g[2]), new T.Vector3(g[1], GATE_Y, g[3]), new T.Vector3(g[0], GATE_Y, g[3])]);
+      var mat = new T.LineBasicMaterial({ transparent: true, opacity: 0.9 });
+      scene.add(new T.LineLoop(geo, mat));
+      var fill = new T.Mesh(new T.PlaneGeometry(g[1] - g[0], g[3] - g[2]), new T.MeshBasicMaterial({ transparent: true, opacity: 0.05, side: T.DoubleSide, depthWrite: false }));
+      fill.rotation.x = -Math.PI / 2; fill.position.set((g[0] + g[1]) / 2, GATE_Y, (g[2] + g[3]) / 2); scene.add(fill);
+      var gl = el("div", "llabel", S.gateLabel || "Sign-in gate");
+      var lo = new T.CSS2DObject(gl); lo.position.set(g[0] + 2.4, GATE_Y + 0.25, g[3]); scene.add(lo);
+      gates[S.id] = { mat: mat, fill: fill, flash: null, label: gl, center: new T.Vector3((g[0] + g[1]) / 2 - 0.6, GATE_Y, 0.2) };
+    });
+
+    // The few fixed connections
+    var links = STATIC_LINKS.map(function (pair) {
+      var a = parts[pair[0]].center, b = parts[pair[1]].center;
+      var m = new T.Mesh(new T.TubeGeometry(new T.LineCurve3(a, b), 1, 0.03, 6, false), new T.MeshBasicMaterial({ transparent: true, opacity: 0.35 }));
+      scene.add(m); return m;
+    });
+
+    var ctx = { active: {}, tiles: {}, runTile: null, systems: {}, baseXs: [] };
+    var selTile = null, selNode = null, selTower = null, liveMode = false;
+
+    function otherId(sys) { return parts["otherctl_" + sys] ? "otherctl_" + sys : null; }
+    function P(ref) {
+      var key, t, p, o;
+      if (ref.indexOf("tile|") === 0 || ref.indexOf("gate|") === 0) {
+        key = ref.slice(5); t = tileByKey[key]; o = otherId(sysOfKey(key));
+        p = t ? t.front.clone() : (o ? parts[o].anchor.clone() : new T.Vector3());
+        if (ref.charAt(0) === "g") p.y = GATE_Y;
+        return p;
+      }
+      if (ref.indexOf("gateC") === 0) { o = gates[ref.slice(6) || SYS0]; return o ? o.center.clone() : new T.Vector3(); }
+      key = parts[ref]; return key ? key.anchor.clone() : new T.Vector3();
+    }
+    function nodeOf(ref) {
+      if (ref.indexOf("tile|") === 0 || ref.indexOf("gate|") === 0) return tileByKey[ref.slice(5)] ? null : otherId(sysOfKey(ref.slice(5)));
+      return parts[ref] ? ref : null;
+    }
+    function sysOfRef(ref) {
+      if (ref.indexOf("tile|") === 0 || ref.indexOf("gate|") === 0) return sysOfKey(ref.slice(5));
+      if (ref.indexOf("gateC") === 0) return ref.slice(6) || SYS0;
+      return NODES[ref] ? NODES[ref].sys : null;
+    }
+    function kindColor(h) {
+      if (h.k === "read") return tok("--accent");
+      if (h.k === "write") return tok("--write");
+      if (h.k === "bp" || h.k === "os") return tok("--ext");
+      if (h.k === "queue" || h.k === "consume") return tok("--post-ink");
+      if (h.k === "check") return h.bad ? tok("--warn-ink") : tok("--post-ink");
+      return tok("--tag");
+    }
+
+    // A track is one moving packet with its label and the beams it leaves behind.
+    // The walkthroughs use one; the whole-family view gives every actor its own.
+    var beamGeo = new T.CylinderGeometry(0.035, 0.035, 1, 6), UP = new T.Vector3(0, 1, 0);
+    function setBeam(mesh, a, b) {
+      var dd = b.clone().sub(a), len = dd.length();
+      if (len < 0.001) { mesh.visible = false; return; }
+      mesh.visible = true;
+      mesh.scale.set(1, len, 1);
+      mesh.position.copy(a).addScaledVector(dd, 0.5);
+      mesh.quaternion.setFromUnitVectors(UP, dd.normalize());
+    }
+    var HEAD = { req: 1, os: 1, bp: 1, tick: 1, consume: 1 };
+    function Track(live) {
+      var self = this;
+      var pm = new T.MeshBasicMaterial();
+      var pk = new T.Mesh(new T.SphereGeometry(live ? 0.15 : 0.17, 18, 12), pm); pk.visible = false; scene.add(pk);
+      var le = el("div", "plabel"), lo = new T.CSS2DObject(le); lo.position.set(0, 0.5, 0); lo.visible = false; pk.add(lo);
+      var pool = [], used = 0, cur = null, fadeAt = 0;
+      function beam() {
+        if (used >= pool.length) { var m = new T.Mesh(beamGeo, new T.MeshBasicMaterial({ transparent: true, opacity: 0.95 })); scene.add(m); pool.push(m); }
+        var b = pool[used++]; b.visible = true; b.material.opacity = 0.95; return b;
+      }
+      self.reset = function () { pool.forEach(function (b) { b.visible = false; }); used = 0; cur = null; fadeAt = 0; pk.visible = false; lo.visible = false; };
+      self.start = function (h) {
+        if (h.first) { pool.forEach(function (b) { b.visible = false; }); used = 0; fadeAt = 0; }
+        h._a = P(h.from); h._b = P(h.to);
+        var col = kindColor(h);
+        pm.color = new T.Color(col);
+        pk.position.copy(h._a); pk.visible = true;
+        le.textContent = h.t; le.className = "plabel k-" + h.k + (h.bad ? " bad" : "") + (live ? " live" : "");
+        lo.visible = !live || !!HEAD[h.k];
+        cur = null;
+        if (h.from !== h.to) { cur = beam(); cur.material.color = new T.Color(col); setBeam(cur, h._a, h._a); }
+        if (h.k === "check" && gates[h.gsys || SYS0]) gates[h.gsys || SYS0].flash = { t: performance.now(), c: new T.Color(col) };
+        if (live) touch(h.from);
+      };
+      self.move = function (h, e) { pk.position.lerpVectors(h._a, h._b, e); if (cur) setBeam(cur, h._a, pk.position); };
+      self.land = function (h) {
+        pk.position.copy(h._b);
+        if (cur) { setBeam(cur, h._a, h._b); cur.material.opacity = 0.5; }
+        var col = kindColor(h), id = nodeOf(h.to);
+        if (h.k === "run") {
+          var t = tileByKey[h.rkey];
+          if (!live) ctx.runTile = t ? t.mesh : null;
+          if (t) t.mesh.userData.flash = { t: performance.now(), c: new T.Color(col) }; else if (id) flash(id, col);
+        } else if (id) flash(id, col);
+        if (h.set) Object.keys(h.set).forEach(function (k) { if (parts[k]) parts[k].st.textContent = h.set[k]; });
+        if (live) touch(h.to, h.rkey);
+      };
+      self.end = function (now) { pk.visible = false; lo.visible = false; fadeAt = now; };
+      self.hide = function () { pk.visible = false; lo.visible = false; };
+      self.fade = function (now) {
+        if (!fadeAt) return;
+        var k = 1 - (now - fadeAt) / 1500;
+        if (k <= 0) { pool.forEach(function (b) { b.visible = false; }); used = 0; fadeAt = 0; return; }
+        for (var i = 0; i < used; i++) pool[i].material.opacity = 0.5 * k;
+      };
+    }
+    var main = new Track(false);
+    // In the whole-family view a part lights up, with its label, for a moment after something touches it
+    function touch(ref, rkey) {
+      var until = performance.now() + 2200, id = nodeOf(ref), key;
+      if (id && parts[id]) parts[id].liveUntil = until;
+      key = rkey || ((ref.indexOf("tile|") === 0 || ref.indexOf("gate|") === 0) ? ref.slice(5) : null);
+      if (key && tileByKey[key]) towerLive[tileByKey[key].tower].until = until;
+    }
+
+    function applyColors() {
+      scene.background = new T.Color(tok("--bg"));
+      var layerCol = { data: tok("--layer-data"), services: tok("--layer-services"), screens: tok("--layer-screens"), base: tok("--ext") };
+      var role = { screen: tok("--panel"), dark: tok("--ink"), accent: tok("--tag"), person: tok("--muted"), line: tok("--ink") };
+      slabs.forEach(function (m) { m.material.color = new T.Color(m.userData.ext ? tok("--ext") : layerCol[m.userData.layer]); });
+      Object.keys(parts).forEach(function (id) {
+        var n = NODES[id], body = new T.Color(n.ext ? tok("--ext") : layerCol[n.layer]);
+        parts[id].mats.forEach(function (m) { m.color = m.userData.role === "body" ? body : new T.Color(role[m.userData.role] || tok("--muted")); });
+      });
+      var verb = { GET: tok("--accent"), POST: tok("--post-ink"), PUT: tok("--tag"), PATCH: tok("--tag"), DELETE: tok("--warn-ink") };
+      tiles.forEach(function (m) { m.material.color = new T.Color(verb[m.userData.e[0]] || tok("--muted")); });
+      Object.keys(gates).forEach(function (k) { gates[k].mat.color = new T.Color(tok("--muted")); gates[k].fill.material.color = new T.Color(tok("--post-ink")); });
+      links.forEach(function (l) { l.material.color = new T.Color(tok("--muted")); });
+      paint();
+    }
+    function paintPart(id, on) {
+      var p = parts[id], tag = new T.Color(tok("--tag")), ink = new T.Color(tok("--ink"));
+      var op = liveMode ? 0.86 : (on ? 1 : 0.3);
+      p.mats.forEach(function (m) { m.opacity = op * m.userData.k; });
+      p.outlines.forEach(function (o) { o.material.color = on ? tag : ink; o.material.opacity = on ? 1 : 0.35; });
+      p.label.classList.toggle("dim", !on);
+      p.label.classList.toggle("on", on);
+      p.label.classList.toggle("sel", id === selNode);
+    }
+    function paint() {
+      Object.keys(parts).forEach(function (id) { paintPart(id, liveMode ? parts[id].wasLive : !!ctx.active[id]); });
+      tiles.forEach(function (m) {
+        var on = !!ctx.tiles[m.userData.key];
+        m.material.opacity = liveMode ? 0.8 : (on || m === selTile ? 1 : 0.28);
+      });
+      TOWERS.forEach(function (t) {
+        var on = liveMode ? towerLive[t.id].was : t.data.e.some(function (e) { return ctx.tiles[rk(t.sys, e[1], e[0])]; });
+        towerLabels[t.id].classList.toggle("dim", !on);
+        towerLabels[t.id].classList.toggle("on", on);
+        towerLabels[t.id].classList.toggle("sel", t.id === selTower);
+      });
+      SYSTEMS.forEach(function (S) {
+        zoneLabels[S.id].classList.toggle("dim", !liveMode && !ctx.systems[S.id]);
+        if (gates[S.id]) gates[S.id].label.classList.toggle("dim", liveMode || !ctx.systems[S.id]);
+      });
+    }
+    function setChips(chips) {
+      Object.keys(parts).forEach(function (id) { parts[id].st.textContent = chips[id] || ""; });
+    }
+
+    // Camera: frame the systems a step uses, and the shared base when the step reaches it
+    var camAnim = null, follow = true;
+    function flyTo(pos, tgt, instant) {
+      if (instant || reduceMotion) { camera.position.copy(pos); controls.target.copy(tgt); controls.update(); camAnim = null; return; }
+      camAnim = { t0: performance.now(), p0: camera.position.clone(), p1: pos, q0: controls.target.clone(), q1: tgt };
+    }
+    function frameSystems(ids, instant, baseXs) {
+      var x0 = Infinity, x1 = -Infinity, base = !ids || !!ids.base;
+      SYSTEMS.forEach(function (S) { if (!S.base && (!ids || ids[S.id])) { x0 = Math.min(x0, S.x0); x1 = Math.max(x1, S.x1); } });
+      if (ids && base) (baseXs || []).forEach(function (x) { x0 = Math.min(x0, x - 2.2); x1 = Math.max(x1, x + 2.2); });
+      if (x0 === Infinity) { x0 = SYSTEMS[0].x0; x1 = SYSTEMS[0].x1; }
+      if (!ids) x0 -= 3.6;   // room for the shelf names that hang off the left edge
+      var yLo = base ? Y.base - 0.8 : -0.6, yHi = 13.4;
+      var tv = Math.tan(camera.fov * Math.PI / 360), pitch = Math.asin(DIR.y);
+      var halfW = (x1 - x0) / 2 + (ids ? 1.7 : 2.6);
+      var halfH = ((yHi - yLo) * Math.cos(pitch) + ZONE_DEPTH * Math.sin(pitch)) / 2;
+      var dist = Math.max(24, halfW / (tv * camera.aspect) * (ids ? 1.3 : 1.1), halfH / tv * 1.3);
+      var tgt = new T.Vector3((x0 + x1) / 2, (yLo + yHi) / 2 - 1.9, 0);
+      flyTo(tgt.clone().addScaledVector(DIR, dist), tgt, instant);
+    }
+    controls.addEventListener("start", function () { camAnim = null; });
+    window.MAP3D = { T: T, camera: camera, controls: controls, stage: stage, showAll: function () { frameSystems(null); } };
+
+    function setContext(hops, chips, instant) {
+      ctx.active = {}; ctx.tiles = {}; ctx.runTile = null; ctx.systems = {}; ctx.baseXs = [];
+      hops.forEach(function (h) {
+        [h.from, h.to].forEach(function (r) {
+          var id = nodeOf(r); if (id) ctx.active[id] = true;
+          var s = sysOfRef(r); if (s) ctx.systems[s] = true;
+          if (s === "base" && id) ctx.baseXs.push(NODES[id].pos[0]);
+        });
+        if (h.rkey) ctx.tiles[h.rkey] = true;
+        if (h.call.kind === "api") (h.call.also || []).forEach(function (r) { ctx.tiles[rk(h.call.sys, r, h.call.m)] = true; });
+      });
+      main.reset();
+      setChips(chips); paint();
+      if (follow) frameSystems(ctx.systems, instant, ctx.baseXs);
+    }
+    function setLive(on, chips, keepView) {
+      liveMode = !!on;
+      main.reset(); ctx.runTile = null;
+      Object.keys(parts).forEach(function (id) { parts[id].liveUntil = 0; parts[id].wasLive = false; });
+      TOWERS.forEach(function (t) { towerLive[t.id].until = 0; towerLive[t.id].was = false; });
+      if (on) { ctx.active = {}; ctx.tiles = {}; ctx.systems = {}; setChips(chips || {}); if (!keepView) frameSystems(null); }
+      stage.classList.toggle("live", liveMode);
+      paint();
+    }
+    function flash(id, color) { if (parts[id]) parts[id].flash = { t: performance.now(), c: new T.Color(color) }; }
+    function hopStart(h) { if (h.first) ctx.runTile = null; main.start(h); }
+    function hopLand(h) { main.land(h); }
+    function seqDone() { main.hide(); ctx.runTile = null; }
+    function setSelected(sel) {
+      selTile = null; selNode = null; selTower = null;
+      if (sel && sel.type === "node") selNode = sel.id;
+      if (sel && sel.type === "tower") selTower = sel.id;
+      if (sel && sel.type === "ep") { var t = tileByKey[rk(sel.sys, sel.route, sel.verb)]; selTile = t ? t.mesh : null; }
+      paint();
+    }
+
+    function resize() {
+      var w = stage.clientWidth, h = stage.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h); labelRenderer.setSize(w, h);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
+    try { new ResizeObserver(resize).observe(stage); } catch (e) { window.addEventListener("resize", resize); }
+    resize();
+    frameSystems(null, true);
+
+    // Clicking and hovering
+    var ray = new T.Raycaster(), ptr = new T.Vector2(), downAt = null, pickable = tiles.concat(meshes), tip = $("tip");
+    function pick(e) {
+      var r = renderer.domElement.getBoundingClientRect();
+      ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      ray.setFromCamera(ptr, camera);
+      return ray.intersectObjects(pickable, false)[0];
+    }
+    renderer.domElement.addEventListener("pointerdown", function (e) { downAt = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener("pointerup", function (e) {
+      if (!downAt || Math.abs(e.clientX - downAt[0]) + Math.abs(e.clientY - downAt[1]) > 6) return;
+      var hit = pick(e); if (!hit) return;
+      if (hit.object.userData.tile) select({ type: "ep", route: hit.object.userData.e[1], sys: hit.object.userData.sys, verb: hit.object.userData.e[0] });
+      else select({ type: "node", id: hit.object.userData.id });
+    });
+    renderer.domElement.addEventListener("pointermove", function (e) {
+      var hit = pick(e), r, x, y, ep, n;
+      renderer.domElement.style.cursor = hit ? "pointer" : "grab";
+      if (!hit) { tip.hidden = true; return; }
+      if (hit.object.userData.tile) {
+        ep = hit.object.userData.e;
+        tip.textContent = SYS_BY_ID[hit.object.userData.sys].label + " · " + ep[0] + " " + ep[1] + (ep[3] === 1 ? "  ·  no sign-in" : ep[3] === 2 ? "  ·  API key" : "");
+      } else {
+        n = NODES[hit.object.userData.id];
+        tip.textContent = SYS_BY_ID[n.sys].label + " · " + n.label + (n.sub ? " · " + n.sub : "");
+      }
+      tip.hidden = false;
+      r = stage.getBoundingClientRect(); x = e.clientX - r.left + 14; y = e.clientY - r.top + 14;
+      tip.style.left = Math.max(4, Math.min(x, r.width - tip.offsetWidth - 6)) + "px";
+      tip.style.top = y + "px";
+    });
+    renderer.domElement.addEventListener("pointerleave", function () { tip.hidden = true; });
+    stage.addEventListener("pointerleave", function () { tip.hidden = true; });
+
+    $("resetView").addEventListener("click", function () { if (liveMode) frameSystems(null); else frameSystems(ctx.systems, false, ctx.baseXs); });
+    $("allView").addEventListener("click", function () { frameSystems(null); });
+    $("followBtn").addEventListener("click", function () {
+      follow = !follow;
+      $("followBtn").textContent = "Follow: " + (follow ? "on" : "off");
+      $("followBtn").setAttribute("aria-pressed", String(follow));
+      if (follow && !liveMode) frameSystems(ctx.systems, false, ctx.baseXs);
+    });
+
+    try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyColors); } catch (e) {}
+    try { new MutationObserver(applyColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); } catch (e) {}
+    applyColors();
+
+    function fadeTile(obj, now) {
+      var fl = obj.userData.flash; if (!fl) return;
+      var k = 1 - (now - fl.t) / 1100;
+      if (k <= 0) { obj.material.emissiveIntensity = 0; obj.userData.flash = null; return; }
+      obj.material.emissive = fl.c; obj.material.emissiveIntensity = k * 0.55;
+    }
+    function ease(f) { return f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2; }
+    var wasFar = null, lastNow = 0, ids = Object.keys(parts);
+    function frame(now) {
+      var dt = Math.min(0.1, (now - (lastNow || now)) / 1000); lastNow = now;
+      if (camAnim) {
+        var u = Math.min(1, (now - camAnim.t0) / 750), ee = ease(u);
+        camera.position.lerpVectors(camAnim.p0, camAnim.p1, ee);
+        controls.target.lerpVectors(camAnim.q0, camAnim.q1, ee);
+        if (u >= 1) camAnim = null;
+      }
+      controls.update();
+      var far = camera.position.distanceTo(controls.target) > 37;
+      if (far !== wasFar) { stage.classList.toggle("far", far); wasFar = far; }
+      if (!reduceMotion) {
+        for (var s = 0; s < spinners.length; s++) spinners[s].o.rotation.z += spinners[s].rate * dt;
+        for (var v = 0; v < movers.length; v++) { var mv = movers[v]; mv.o.position.x += mv.rate * dt; if (mv.o.position.x > mv.b) mv.o.position.x = mv.a; }
+      }
+      for (var i = 0; i < tiles.length; i++) {
+        var m = tiles[i], target = m.userData.baseZ + (m === ctx.runTile ? 0.5 : m === selTile ? 0.34 : 0);
+        m.position.z += (target - m.position.z) * 0.2;
+        fadeTile(m, now);
+      }
+      for (var j = 0; j < ids.length; j++) {
+        var p = parts[ids[j]];
+        if (p.flash) {
+          var k = 1 - (now - p.flash.t) / 1100, c = p.flash.c;
+          if (k <= 0) { p.mats.forEach(function (mm) { mm.emissiveIntensity = 0; }); p.flash = null; }
+          else p.mats.forEach(function (mm) { mm.emissive = c; mm.emissiveIntensity = k * 0.55; });
+        }
+        if (liveMode) {
+          var on = now < p.liveUntil;
+          if (on !== p.wasLive) { p.wasLive = on; paintPart(ids[j], on); }
+        }
+      }
+      if (liveMode) {
+        TOWERS.forEach(function (t) {
+          var L = towerLive[t.id], on = now < L.until;
+          if (on !== L.was) { L.was = on; towerLabels[t.id].classList.toggle("dim", !on); towerLabels[t.id].classList.toggle("on", on); }
+        });
+        FAM.runners.forEach(function (r) {
+          if (!r.t3) return;
+          if (r.cur && r.cur._a && !r.landed) r.t3.move(r.cur, ease(r.f));
+          r.t3.fade(now);
+        });
+      }
+      Object.keys(gates).forEach(function (gk) {
+        var G = gates[gk]; if (!G.flash) return;
+        var g = 1 - (now - G.flash.t) / 1100;
+        if (g <= 0) { G.mat.color = new T.Color(tok("--muted")); G.fill.material.opacity = 0.05; G.flash = null; }
+        else { G.mat.color = G.flash.c; G.fill.material.color = G.flash.c; G.fill.material.opacity = 0.05 + g * 0.22; }
+      });
+      var h = SEQ.cur;
+      if (!liveMode && !SEQ.done && h && h._a && !SEQ.landed) main.move(h, ease(SEQ.f));
+      renderer.render(scene, camera);
+      labelRenderer.render(scene, camera);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    return { setContext: setContext, setLive: setLive, newTrack: function () { return new Track(true); }, hopStart: hopStart, hopLand: hopLand, seqDone: seqDone, setSelected: setSelected };
+  }
+
+  setupEndpointList();
+  try { scene3d = build3D(); }
+  catch (e) { $("nogl").hidden = false; scene3d = null; }
+  renderPart();
+  showStep(true);
+  requestAnimationFrame(seqTick);
+  requestAnimationFrame(famLoop);
+})();
+</script>
+<script id="hands-addon">
+(function () {
+  "use strict";
+  // Two-hand webcam control for the 3D map. Added by build_map.py --hands, for standalone files only:
+  // the Artifact viewer refuses camera access, so a page published there gets no Hands button.
+  // Hand tracking runs in the browser with MediaPipe; no image leaves the machine.
+  var VER = "0.10.14";
+  var LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + VER + "/vision_bundle.mjs";
+  var WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + VER + "/wasm";
+  var MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
+  var css = document.createElement("style");
+  css.textContent = [
+    ".hands-box { position: absolute; left: 12px; bottom: 12px; z-index: 6; width: 232px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); font-size: 12px; color: var(--ink); }",
+    ".hands-box[hidden] { display: none; }",
+    ".hands-cam { position: relative; width: 216px; height: 162px; border-radius: 8px; overflow: hidden; background: #000; }",
+    ".hands-cam video, .hands-cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); object-fit: cover; }",
+    ".hands-state { margin-top: 6px; font-weight: 600; min-height: 1.4em; }",
+    ".hands-help { margin: 4px 0 0; padding: 0; list-style: none; color: var(--muted); line-height: 1.45; }",
+    ".hands-help b { color: var(--ink); font-weight: 600; }",
+    ".hands-err { margin-top: 6px; color: var(--write); line-height: 1.45; }",
+    "#handsBtn[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }"
+  ].join("\n");
+  document.head.appendChild(css);
+
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $("stage"), bar = stage && stage.querySelector(".stage-ui");
+  if (!stage || !bar) return;
+
+  var btn = document.createElement("button");
+  btn.type = "button"; btn.className = "btn"; btn.id = "handsBtn"; btn.setAttribute("aria-pressed", "false");
+  btn.textContent = "Hands: off";
+  btn.title = "Control the model with your two hands through the webcam";
+  var speed = $("speedBtn");
+  if (speed && speed.nextSibling) bar.insertBefore(btn, speed.nextSibling); else bar.appendChild(btn);
+
+  var box = document.createElement("div");
+  box.className = "hands-box"; box.hidden = true;
+  box.innerHTML = '<div class="hands-cam"><video id="handsVideo" playsinline muted></video><canvas id="handsCanvas" width="320" height="240"></canvas></div>' +
+    '<div class="hands-state" id="handsState">Starting the camera…</div>' +
+    '<ul class="hands-help">' +
+    '<li><b>Pinch one hand</b> and move it to turn the model</li>' +
+    '<li><b>Pinch both hands</b> and pull apart or together to zoom; move both to slide</li>' +
+    '<li><b>Hold both palms open</b> for a second to show everything</li>' +
+    '<li><b>Open your fingers</b> to let go</li></ul>' +
+    '<div class="hands-err" id="handsErr" hidden></div>';
+  stage.appendChild(box);
+
+  var video = $("handsVideo"), canvas = $("handsCanvas"), g = canvas.getContext("2d");
+  var stateEl = $("handsState"), errEl = $("handsErr");
+  var on = false, stream = null, landmarker = null, loading = null, lastVideoTime = -1, raf = 0;
+
+  function say(t) { stateEl.textContent = t; }
+  function fail(t) { errEl.textContent = t; errEl.hidden = false; say("Hands are off"); }
+
+  function loadTracker() {
+    if (landmarker) return Promise.resolve(landmarker);
+    if (loading) return loading;
+    say("Loading the hand tracker…");
+    loading = import(LIB).then(function (vision) {
+      return vision.FilesetResolver.forVisionTasks(WASM).then(function (files) {
+        var opts = function (delegate) {
+          return { baseOptions: { modelAssetPath: MODEL, delegate: delegate }, runningMode: "VIDEO", numHands: 2,
+            minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.6, minTrackingConfidence: 0.5 };
+        };
+        return vision.HandLandmarker.createFromOptions(files, opts("GPU")).catch(function () {
+          return vision.HandLandmarker.createFromOptions(files, opts("CPU"));
+        });
+      });
+    }).then(function (h) { landmarker = h; return h; }, function (e) { loading = null; throw e; });
+    return loading;
+  }
+
+  function start() {
+    errEl.hidden = true; box.hidden = false;
+    if (!window.MAP3D) { fail("The 3D view did not load, so there is nothing to steer. Check the internet connection and reload the page."); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      fail("This browser gives the page no camera. Open the file in Chrome or Edge, from disk or from https, not inside a viewer that blocks the camera.");
+      return;
+    }
+    on = true; btn.setAttribute("aria-pressed", "true"); btn.textContent = "Hands: on";
+    say("Starting the camera…");
+    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false }).then(function (s) {
+      if (!on) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      stream = s; video.srcObject = s;
+      return video.play().then(loadTracker).then(function () {
+        if (!on) return;
+        say("Show your hands to the camera");
+        raf = requestAnimationFrame(loop);
+      });
+    }).catch(function (e) {
+      var name = e && e.name;
+      if (name === "NotAllowedError" || name === "SecurityError") fail("The camera was refused. Allow the camera for this page in the address bar's site settings, then press Hands again.");
+      else if (name === "NotFoundError" || name === "OverconstrainedError") fail("No webcam was found. Plug one in or turn it on, then press Hands again.");
+      else if (name === "NotReadableError") fail("Another program is using the webcam (Teams, Zoom, the Camera app). Close it there, then press Hands again.");
+      else fail("The hand tracker could not load (" + (e && e.message || name || "unknown error") + "). It downloads from cdn.jsdelivr.net and storage.googleapis.com: check the internet connection, then press Hands again.");
+      stop(true);
+    });
+  }
+
+  function stop(keepBox) {
+    on = false; cancelAnimationFrame(raf);
+    btn.setAttribute("aria-pressed", "false"); btn.textContent = "Hands: off";
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    stream = null; video.srcObject = null; lastVideoTime = -1;
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    grab = null; palmsSince = 0;
+    if (!keepBox) box.hidden = true;
+  }
+
+  btn.addEventListener("click", function () { if (on) stop(false); else start(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden && on) stop(false); });
+
+  function d2(a, b) { var x = a.x - b.x, y = a.y - b.y; return Math.sqrt(x * x + y * y); }
+
+  var hands = [];
+  function readHand(lm, prev) {
+    var size = d2(lm[0], lm[9]) || 0.1;
+    var pinchRatio = d2(lm[4], lm[8]) / size;
+    var wasPinch = prev ? prev.pinch : false;
+    var pinch = wasPinch ? pinchRatio < 0.55 : pinchRatio < 0.32;
+    var open = [[8, 6], [12, 10], [16, 14], [20, 18]].every(function (p) { return d2(lm[p[0]], lm[0]) > d2(lm[p[1]], lm[0]) * 1.15; }) && pinchRatio > 0.6;
+    var raw = pinch ? { x: 1 - (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 } : { x: 1 - lm[9].x, y: lm[9].y };
+    var p = prev ? { x: prev.p.x + (raw.x - prev.p.x) * 0.55, y: prev.p.y + (raw.y - prev.p.y) * 0.55 } : raw;
+    return { pinch: pinch, open: open, p: p, lm: lm };
+  }
+
+  function draw(list) {
+    var W = canvas.width, H = canvas.height;
+    g.clearRect(0, 0, W, H);
+    list.forEach(function (h) {
+      g.fillStyle = h.pinch ? "#ff2e7e" : h.open ? "#3ddc97" : "#ffffff";
+      h.lm.forEach(function (pt, i) {
+        if (i % 4 !== 0 && i !== 9) return;
+        g.beginPath(); g.arc(pt.x * W, pt.y * H, i === 4 || i === 8 ? 5 : 3, 0, Math.PI * 2); g.fill();
+      });
+      if (h.pinch) { g.strokeStyle = "#ff2e7e"; g.lineWidth = 3; g.beginPath(); g.moveTo(h.lm[4].x * W, h.lm[4].y * H); g.lineTo(h.lm[8].x * W, h.lm[8].y * H); g.stroke(); }
+    });
+  }
+
+  var grab = null, palmsSince = 0, palmsDone = false;
+
+  function cam() { return window.MAP3D; }
+  function cancelFly() { var M = cam(); M.controls.dispatchEvent({ type: "start" }); }
+
+  function orbit(dx, dy) {
+    var M = cam(), T = M.T, c = M.controls, off = M.camera.position.clone().sub(c.target);
+    var sp = new T.Spherical().setFromVector3(off);
+    sp.theta -= dx * 5.0;
+    sp.phi = Math.max(0.08, Math.min(c.maxPolarAngle, sp.phi - dy * 3.6));
+    off.setFromSpherical(sp);
+    M.camera.position.copy(c.target).add(off);
+    M.camera.lookAt(c.target);
+  }
+  function zoomBy(f) {
+    var M = cam(), c = M.controls, off = M.camera.position.clone().sub(c.target);
+    var r = Math.max(c.minDistance, Math.min(c.maxDistance, off.length() * f));
+    off.setLength(r); M.camera.position.copy(c.target).add(off);
+  }
+  function pan(dx, dy) {
+    var M = cam(), T = M.T, c = M.controls, dist = M.camera.position.distanceTo(c.target);
+    var right = new T.Vector3().setFromMatrixColumn(M.camera.matrix, 0);
+    var up = new T.Vector3().setFromMatrixColumn(M.camera.matrix, 1);
+    var k = dist * 1.1;
+    var move = right.multiplyScalar(-dx * k).add(up.multiplyScalar(dy * k));
+    M.camera.position.add(move); c.target.add(move);
+  }
+
+  function steer(list, now) {
+    var pinched = list.filter(function (h) { return h.pinch; });
+    if (list.length === 2 && list[0].open && list[1].open) {
+      grab = null;
+      if (palmsDone) return;
+      if (!palmsSince) palmsSince = now;
+      var left = Math.max(0, 1000 - (now - palmsSince));
+      if (left === 0) { palmsDone = true; cam().showAll(); say("Showing everything"); }
+      else say("Hold both palms open… " + (left / 1000).toFixed(1) + " s");
+      return;
+    }
+    palmsSince = 0; palmsDone = false;
+
+    if (pinched.length === 2) {
+      var a = pinched[0].p, b = pinched[1].p, mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dist = d2(a, b);
+      if (!grab || grab.mode !== 2) { cancelFly(); grab = { mode: 2, mid: mid, dist: dist }; say("Both hands: zoom and slide"); return; }
+      if (dist > 0.02 && grab.dist > 0.02) zoomBy(Math.pow(grab.dist / dist, 1.6));
+      pan(mid.x - grab.mid.x, mid.y - grab.mid.y);
+      grab.mid = mid; grab.dist = dist;
+      say("Both hands: zoom and slide");
+    } else if (pinched.length === 1) {
+      var p = pinched[0].p;
+      if (!grab || grab.mode !== 1) { cancelFly(); grab = { mode: 1, p: p }; say("One hand: turning"); return; }
+      var dx = p.x - grab.p.x, dy = p.y - grab.p.y;
+      if (Math.abs(dx) + Math.abs(dy) > 0.002) orbit(dx, dy);
+      grab.p = p;
+      say("One hand: turning");
+    } else {
+      grab = null;
+      say(list.length ? (list.length === 2 ? "Two hands seen · pinch to grab" : "One hand seen · pinch to grab") : "Show your hands to the camera");
+    }
+  }
+
+  function loop() {
+    if (!on) return;
+    raf = requestAnimationFrame(loop);
+    if (!landmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+    lastVideoTime = video.currentTime;
+    var now = performance.now(), res;
+    try { res = landmarker.detectForVideo(video, now); } catch (e) { return; }
+    var lms = (res && res.landmarks) || [];
+    var next = lms.map(function (lm) {
+      var mx = 1 - lm[9].x, best = null, bd = 0.25;
+      hands.forEach(function (h) { var dd = Math.abs(h.p.x - mx) + Math.abs(h.p.y - lm[9].y); if (dd < bd) { bd = dd; best = h; } });
+      return readHand(lm, best);
+    }).sort(function (a, b) { return a.p.x - b.p.x; });
+    hands = next;
+    draw(next);
+    if (cam()) steer(next, now);
+  }
+})();
+</script>

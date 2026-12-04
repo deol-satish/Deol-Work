@@ -1,0 +1,7 @@
+{
+ "title": "Finance Desk Map",
+ "h1": "The finance desk, traced from code",
+ "eyebrow": "Finance API · Filing agent · Baseplan",
+ "version": "a8f2b0e · 3 Dec 2026",
+ "lede": "The Onsite Live finance desk for Accounts Payable and Accounts Receivable, built from kofax-reviewed-rules. Watch every actor at once, or step through one job: an invoice arriving by email, a review and approval, posting to Baseplan, Triage, remittances matched to bank payments, and the Lockbox file. Every hop comes from a line of code; all 86 endpoints are in the list."
+}

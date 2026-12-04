@@ -1,0 +1,12 @@
+{
+ "repo": "C:\\Users\\ITM-DEOL-PC\\source\\Github\\Kofax",
+ "remote_url": "https://dev.azure.com/ITMagnetPtyLtd/OntrackV2/_git/Onsitelive",
+ "branch": "kofax-reviewed-rules",
+ "commit": "a8f2b0eb5ccb1daac4e76e49a27575c74775ff03",
+ "commit_date": "2026-12-03",
+ "exported_at": "2026-12-04T11:12:59",
+ "fetched_before_export": false,
+ "notes": [
+  "UAT and release/production_27_11_2026 have diverged: UAT has 103 commits release/production_27_11_2026 lacks, and release/production_27_11_2026 has 3 that UAT lacks. Look at what each adds before settling, and tell the user which you read."
+ ]
+}
