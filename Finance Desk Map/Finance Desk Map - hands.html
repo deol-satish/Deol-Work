@@ -2455,13 +2455,18 @@ button.route:hover { text-decoration-color: var(--accent); color: var(--accent);
 <script id="hands-addon">
 (function () {
   "use strict";
-  // Two-hand webcam control for the 3D map. Added by build_map.py --hands, for standalone files only:
+  // One-hand webcam control for the 3D map. Added by build_map.py --hands, for standalone files only:
   // the Artifact viewer refuses camera access, so a page published there gets no Hands button.
   // Hand tracking runs in the browser with MediaPipe; no image leaves the machine.
+  //   fist + move            turn the model
+  //   thumb and index apart  zoom: spread to zoom in, close to zoom out (middle, ring and little finger folded)
+  //   two fingers up + move  slide
+  //   open hand              let go; held still for a second, show everything
   var VER = "0.10.14";
   var LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + VER + "/vision_bundle.mjs";
   var WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + VER + "/wasm";
   var MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+  var ZOOM_IN_WHEN_SPREAD = true;
 
   var css = document.createElement("style");
   css.textContent = [
@@ -2472,6 +2477,8 @@ button.route:hover { text-decoration-color: var(--accent); color: var(--accent);
     ".hands-state { margin-top: 6px; font-weight: 600; min-height: 1.4em; }",
     ".hands-help { margin: 4px 0 0; padding: 0; list-style: none; color: var(--muted); line-height: 1.45; }",
     ".hands-help b { color: var(--ink); font-weight: 600; }",
+    ".hands-help li.on { color: var(--ink); }",
+    ".hands-help li.on b { color: var(--accent); }",
     ".hands-err { margin-top: 6px; color: var(--write); line-height: 1.45; }",
     "#handsBtn[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }"
   ].join("\n");
@@ -2484,7 +2491,7 @@ button.route:hover { text-decoration-color: var(--accent); color: var(--accent);
   var btn = document.createElement("button");
   btn.type = "button"; btn.className = "btn"; btn.id = "handsBtn"; btn.setAttribute("aria-pressed", "false");
   btn.textContent = "Hands: off";
-  btn.title = "Control the model with your two hands through the webcam";
+  btn.title = "Control the model with one hand through the webcam";
   var speed = $("speedBtn");
   if (speed && speed.nextSibling) bar.insertBefore(btn, speed.nextSibling); else bar.appendChild(btn);
 
@@ -2493,19 +2500,21 @@ button.route:hover { text-decoration-color: var(--accent); color: var(--accent);
   box.innerHTML = '<div class="hands-cam"><video id="handsVideo" playsinline muted></video><canvas id="handsCanvas" width="320" height="240"></canvas></div>' +
     '<div class="hands-state" id="handsState">Starting the camera…</div>' +
     '<ul class="hands-help">' +
-    '<li><b>Pinch one hand</b> and move it to turn the model</li>' +
-    '<li><b>Pinch both hands</b> and pull apart or together to zoom; move both to slide</li>' +
-    '<li><b>Hold both palms open</b> for a second to show everything</li>' +
-    '<li><b>Open your fingers</b> to let go</li></ul>' +
+    '<li id="hTurn"><b>Fist</b> and move to turn</li>' +
+    '<li id="hZoom"><b>Thumb and index</b>, other fingers folded: ' + (ZOOM_IN_WHEN_SPREAD ? "spread to zoom in, close to zoom out" : "close to zoom in, spread to zoom out") + '</li>' +
+    '<li id="hSlide"><b>Two fingers up</b> and move to slide</li>' +
+    '<li id="hOpen"><b>Open hand</b> to let go; hold it still for a second to show everything</li></ul>' +
     '<div class="hands-err" id="handsErr" hidden></div>';
   stage.appendChild(box);
 
   var video = $("handsVideo"), canvas = $("handsCanvas"), g = canvas.getContext("2d");
   var stateEl = $("handsState"), errEl = $("handsErr");
+  var helpIds = { turn: "hTurn", zoom: "hZoom", slide: "hSlide", open: "hOpen" };
   var on = false, stream = null, landmarker = null, loading = null, lastVideoTime = -1, raf = 0;
 
   function say(t) { stateEl.textContent = t; }
-  function fail(t) { errEl.textContent = t; errEl.hidden = false; say("Hands are off"); }
+  function light(mode) { Object.keys(helpIds).forEach(function (k) { $(helpIds[k]).classList.toggle("on", k === mode); }); }
+  function fail(t) { errEl.textContent = t; errEl.hidden = false; say("Hands are off"); light(null); }
 
   function loadTracker() {
     if (landmarker) return Promise.resolve(landmarker);
@@ -2514,7 +2523,7 @@ button.route:hover { text-decoration-color: var(--accent); color: var(--accent);
     loading = import(LIB).then(function (vision) {
       return vision.FilesetResolver.forVisionTasks(WASM).then(function (files) {
         var opts = function (delegate) {
-          return { baseOptions: { modelAssetPath: MODEL, delegate: delegate }, runningMode: "VIDEO", numHands: 2,
+          return { baseOptions: { modelAssetPath: MODEL, delegate: delegate }, runningMode: "VIDEO", numHands: 1,
             minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.6, minTrackingConfidence: 0.5 };
         };
         return vision.HandLandmarker.createFromOptions(files, opts("GPU")).catch(function () {
@@ -2539,7 +2548,7 @@ button.route:hover { text-decoration-color: var(--accent); color: var(--accent);
       stream = s; video.srcObject = s;
       return video.play().then(loadTracker).then(function () {
         if (!on) return;
-        say("Show your hands to the camera");
+        say("Show one hand to the camera");
         raf = requestAnimationFrame(loop);
       });
     }).catch(function (e) {
@@ -2558,7 +2567,7 @@ button.route:hover { text-decoration-color: var(--accent); color: var(--accent);
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = null; video.srcObject = null; lastVideoTime = -1;
     g.clearRect(0, 0, canvas.width, canvas.height);
-    grab = null; palmsSince = 0;
+    reset();
     if (!keepBox) box.hidden = true;
   }
 
@@ -2567,35 +2576,37 @@ button.route:hover { text-decoration-color: var(--accent); color: var(--accent);
 
   function d2(a, b) { var x = a.x - b.x, y = a.y - b.y; return Math.sqrt(x * x + y * y); }
 
-  var hands = [];
-  function readHand(lm, prev) {
+  // Reading one hand: which fingers are out, how far apart thumb and index are, and which shape that makes.
+  function read(lm) {
     var size = d2(lm[0], lm[9]) || 0.1;
-    var pinchRatio = d2(lm[4], lm[8]) / size;
-    var wasPinch = prev ? prev.pinch : false;
-    var pinch = wasPinch ? pinchRatio < 0.55 : pinchRatio < 0.32;
-    var open = [[8, 6], [12, 10], [16, 14], [20, 18]].every(function (p) { return d2(lm[p[0]], lm[0]) > d2(lm[p[1]], lm[0]) * 1.15; }) && pinchRatio > 0.6;
-    var raw = pinch ? { x: 1 - (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 } : { x: 1 - lm[9].x, y: lm[9].y };
-    var p = prev ? { x: prev.p.x + (raw.x - prev.p.x) * 0.55, y: prev.p.y + (raw.y - prev.p.y) * 0.55 } : raw;
-    return { pinch: pinch, open: open, p: p, lm: lm };
+    var out = function (tip, pip) { return d2(lm[tip], lm[0]) > d2(lm[pip], lm[0]) * 1.12; };
+    var f = { index: out(8, 6), middle: out(12, 10), ring: out(16, 14), little: out(20, 18) };
+    var gap = d2(lm[4], lm[8]) / size;
+    var thumbOut = d2(lm[4], lm[5]) / size > 0.55;
+    var shape;
+    if (f.index && f.middle && f.ring && f.little) shape = "open";
+    else if (f.index && f.middle && !f.ring && !f.little) shape = "slide";
+    else if (!f.middle && !f.ring && !f.little && (f.index || gap > 0.45) && thumbOut) shape = "zoom";
+    else if (!f.index && !f.middle && !f.ring && !f.little) shape = "fist";
+    else shape = "none";
+    return { shape: shape, gap: gap, p: { x: 1 - lm[9].x, y: lm[9].y }, lm: lm };
   }
 
-  function draw(list) {
+  function draw(h) {
     var W = canvas.width, H = canvas.height;
     g.clearRect(0, 0, W, H);
-    list.forEach(function (h) {
-      g.fillStyle = h.pinch ? "#ff2e7e" : h.open ? "#3ddc97" : "#ffffff";
-      h.lm.forEach(function (pt, i) {
-        if (i % 4 !== 0 && i !== 9) return;
-        g.beginPath(); g.arc(pt.x * W, pt.y * H, i === 4 || i === 8 ? 5 : 3, 0, Math.PI * 2); g.fill();
-      });
-      if (h.pinch) { g.strokeStyle = "#ff2e7e"; g.lineWidth = 3; g.beginPath(); g.moveTo(h.lm[4].x * W, h.lm[4].y * H); g.lineTo(h.lm[8].x * W, h.lm[8].y * H); g.stroke(); }
+    if (!h) return;
+    var col = { turn: "#ff2e7e", zoom: "#4da3ff", slide: "#ffb020", open: "#3ddc97" }[mode] || "#ffffff";
+    g.fillStyle = col;
+    h.lm.forEach(function (pt, i) {
+      if (i % 4 !== 0 && i !== 9) return;
+      g.beginPath(); g.arc(pt.x * W, pt.y * H, i === 4 || i === 8 ? 5 : 3, 0, Math.PI * 2); g.fill();
     });
+    if (mode === "zoom") { g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(h.lm[4].x * W, h.lm[4].y * H); g.lineTo(h.lm[8].x * W, h.lm[8].y * H); g.stroke(); }
   }
 
-  var grab = null, palmsSince = 0, palmsDone = false;
-
   function cam() { return window.MAP3D; }
-  function cancelFly() { var M = cam(); M.controls.dispatchEvent({ type: "start" }); }
+  function cancelFly() { cam().controls.dispatchEvent({ type: "start" }); }
 
   function orbit(dx, dy) {
     var M = cam(), T = M.T, c = M.controls, off = M.camera.position.clone().sub(c.target);
@@ -2608,49 +2619,55 @@ button.route:hover { text-decoration-color: var(--accent); color: var(--accent);
   }
   function zoomBy(f) {
     var M = cam(), c = M.controls, off = M.camera.position.clone().sub(c.target);
-    var r = Math.max(c.minDistance, Math.min(c.maxDistance, off.length() * f));
-    off.setLength(r); M.camera.position.copy(c.target).add(off);
+    off.setLength(Math.max(c.minDistance, Math.min(c.maxDistance, off.length() * f)));
+    M.camera.position.copy(c.target).add(off);
   }
   function pan(dx, dy) {
-    var M = cam(), T = M.T, c = M.controls, dist = M.camera.position.distanceTo(c.target);
+    var M = cam(), T = M.T, c = M.controls, k = M.camera.position.distanceTo(c.target) * 1.1;
     var right = new T.Vector3().setFromMatrixColumn(M.camera.matrix, 0);
     var up = new T.Vector3().setFromMatrixColumn(M.camera.matrix, 1);
-    var k = dist * 1.1;
     var move = right.multiplyScalar(-dx * k).add(up.multiplyScalar(dy * k));
     M.camera.position.add(move); c.target.add(move);
   }
 
-  function steer(list, now) {
-    var pinched = list.filter(function (h) { return h.pinch; });
-    if (list.length === 2 && list[0].open && list[1].open) {
-      grab = null;
-      if (palmsDone) return;
-      if (!palmsSince) palmsSince = now;
-      var left = Math.max(0, 1000 - (now - palmsSince));
-      if (left === 0) { palmsDone = true; cam().showAll(); say("Showing everything"); }
-      else say("Hold both palms open… " + (left / 1000).toFixed(1) + " s");
-      return;
-    }
-    palmsSince = 0; palmsDone = false;
+  // A shape must hold for a few frames before it takes over, so a hand passing between shapes does not jerk the model.
+  // Zoom keeps hold while the fingers close all the way, which looks like a fist: open the hand to leave zoom.
+  var HOLD = 4;
+  var mode = null, cand = null, candN = 0, ref = null, openSince = 0, shown = false, lost = 0;
+  function reset() { mode = null; cand = null; candN = 0; ref = null; openSince = 0; shown = false; light(null); }
+  var MODE_OF = { fist: "turn", zoom: "zoom", slide: "slide", open: "open" };
+  var SAY = { turn: "Turning", zoom: "Zooming", slide: "Sliding", open: "Let go" };
 
-    if (pinched.length === 2) {
-      var a = pinched[0].p, b = pinched[1].p, mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dist = d2(a, b);
-      if (!grab || grab.mode !== 2) { cancelFly(); grab = { mode: 2, mid: mid, dist: dist }; say("Both hands: zoom and slide"); return; }
-      if (dist > 0.02 && grab.dist > 0.02) zoomBy(Math.pow(grab.dist / dist, 1.6));
-      pan(mid.x - grab.mid.x, mid.y - grab.mid.y);
-      grab.mid = mid; grab.dist = dist;
-      say("Both hands: zoom and slide");
-    } else if (pinched.length === 1) {
-      var p = pinched[0].p;
-      if (!grab || grab.mode !== 1) { cancelFly(); grab = { mode: 1, p: p }; say("One hand: turning"); return; }
-      var dx = p.x - grab.p.x, dy = p.y - grab.p.y;
-      if (Math.abs(dx) + Math.abs(dy) > 0.002) orbit(dx, dy);
-      grab.p = p;
-      say("One hand: turning");
-    } else {
-      grab = null;
-      say(list.length ? (list.length === 2 ? "Two hands seen · pinch to grab" : "One hand seen · pinch to grab") : "Show your hands to the camera");
+  function steer(h, now) {
+    var want = MODE_OF[h.shape] || null;
+    if (mode === "zoom" && h.shape === "fist") want = "zoom";
+    if (want === mode) { cand = null; candN = 0; }
+    else if (want === cand) { if (++candN >= HOLD) { mode = want; cand = null; candN = 0; ref = null; openSince = 0; shown = false; if (mode && mode !== "open") cancelFly(); light(mode); } }
+    else { cand = want; candN = 1; }
+
+    var s = { x: h.p.x, y: h.p.y, gap: h.gap };
+    if (ref) {
+      s.x = ref.x + (h.p.x - ref.x) * 0.55; s.y = ref.y + (h.p.y - ref.y) * 0.55; s.gap = ref.gap + (h.gap - ref.gap) * 0.5;
     }
+    if (!ref) { ref = s; say(mode ? SAY[mode] : "Make a fist, a pinch or two fingers up"); return; }
+    var dx = s.x - ref.x, dy = s.y - ref.y;
+
+    if (mode === "turn") { if (Math.abs(dx) + Math.abs(dy) > 0.002) orbit(dx, dy); say("Turning"); }
+    else if (mode === "slide") { if (Math.abs(dx) + Math.abs(dy) > 0.002) pan(dx, dy); say("Sliding"); }
+    else if (mode === "zoom") {
+      var a = Math.max(0.25, ref.gap), b = Math.max(0.25, s.gap);
+      if (Math.abs(b - a) > 0.004) zoomBy(Math.pow(ZOOM_IN_WHEN_SPREAD ? a / b : b / a, 1.1));
+      say(b > a + 0.004 ? (ZOOM_IN_WHEN_SPREAD ? "Zooming in" : "Zooming out") : b < a - 0.004 ? (ZOOM_IN_WHEN_SPREAD ? "Zooming out" : "Zooming in") : "Zooming");
+    } else if (mode === "open") {
+      var still = Math.abs(dx) + Math.abs(dy) < 0.006;
+      if (!still) openSince = now;
+      if (!openSince) openSince = now;
+      var left = Math.max(0, 1000 - (now - openSince));
+      if (shown) say("Showing everything");
+      else if (left === 0) { shown = true; cam().showAll(); say("Showing everything"); }
+      else say("Let go · hold still " + (left / 1000).toFixed(1) + " s to show everything");
+    } else say("Make a fist, a pinch or two fingers up");
+    ref = s;
   }
 
   function loop() {
@@ -2660,15 +2677,18 @@ button.route:hover { text-decoration-color: var(--accent); color: var(--accent);
     lastVideoTime = video.currentTime;
     var now = performance.now(), res;
     try { res = landmarker.detectForVideo(video, now); } catch (e) { return; }
-    var lms = (res && res.landmarks) || [];
-    var next = lms.map(function (lm) {
-      var mx = 1 - lm[9].x, best = null, bd = 0.25;
-      hands.forEach(function (h) { var dd = Math.abs(h.p.x - mx) + Math.abs(h.p.y - lm[9].y); if (dd < bd) { bd = dd; best = h; } });
-      return readHand(lm, best);
-    }).sort(function (a, b) { return a.p.x - b.p.x; });
-    hands = next;
-    draw(next);
-    if (cam()) steer(next, now);
+    var lm = res && res.landmarks && res.landmarks[0];
+    if (!lm) {
+      draw(null);
+      if (++lost > 6) { if (mode || ref) reset(); say("Show one hand to the camera"); }
+      return;
+    }
+    lost = 0;
+    var h = read(lm);
+    if (cam()) steer(h, now);
+    draw(h);
   }
+
+  window.MAP3D_HANDS = { read: read, steer: steer, state: function () { return { mode: mode, cand: cand }; }, reset: reset };
 })();
 </script>

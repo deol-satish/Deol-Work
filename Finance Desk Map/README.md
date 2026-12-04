@@ -28,12 +28,18 @@ Both pages load three.js, fonts and the hand tracker from public CDNs. They need
 2. Press **Hands: off**.
 3. Allow the camera.
 
-The gestures:
+Everything is done with one hand:
 
-- **Pinch one hand** and move it to turn the model.
-- **Pinch both hands** and pull them apart or together to zoom. Move both hands to slide the model.
-- **Hold both palms open** for a second to show everything.
-- **Open your fingers** to let go.
+- **Fist:** move your hand to turn the model.
+- **Thumb and index finger, with the other three folded:** spread them apart to zoom in, close them to zoom out. This works like a phone.
+- **Two fingers up (index and middle):** move your hand to slide the model.
+- **Open hand:** let go. Hold it still for a second to show everything.
+
+A shape has to hold for about a tenth of a second before it takes over, so passing between shapes does not jerk the model.
+
+While zooming, closing your fingers all the way still counts as zooming. Open your hand to switch to another gesture.
+
+To swap the zoom direction, set `ZOOM_IN_WHEN_SPREAD` to `false` in the skill's `assets/hands.js` and rebuild.
 
 Tracking runs in the browser through MediaPipe. No video leaves the machine. An Artifact cannot use the camera, so this works only in the standalone file.
 
